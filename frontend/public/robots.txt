@@ -9,5 +9,8 @@ Allow: /key-usage
 Allow: /legal/
 Allow: /forgot-password
 Allow: /reset-password
+# 基础设施文件必须放行，否则 Googlebot 无法抓取 sitemap
+Allow: /sitemap.xml
+Allow: /robots.txt
 
 Sitemap: https://aowu-ai.moe/sitemap.xml
