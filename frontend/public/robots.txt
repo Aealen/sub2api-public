@@ -1,0 +1,13 @@
+# 登录墙站点：仅放行公开页面，其余一律不收录
+User-agent: *
+Disallow: /
+Allow: /home
+Allow: /login
+Allow: /register
+Allow: /model-plaza
+Allow: /key-usage
+Allow: /legal/
+Allow: /forgot-password
+Allow: /reset-password
+
+Sitemap: https://aowu-ai.moe/sitemap.xml
