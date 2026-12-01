@@ -149,6 +149,15 @@ func RegisterUserRoutes(
 			monitors.GET("/:id/status", h.ChannelMonitor.GetStatus)
 		}
 
+		// 指纹检测（用户自费：模型调用由前端持密钥直调网关，此处仅挑战下发与纯计算；
+		// analyze 为 CPU 密集，叠加 Heavy 限流）
+		fingerprint := authenticated.Group("/fingerprint")
+		{
+			fingerprint.GET("/challenges", h.Fingerprint.GetChallenges)
+			fingerprint.GET("/info", h.Fingerprint.GetInfo)
+			fingerprint.POST("/analyze", panelRateLimiter.Heavy(), h.Fingerprint.Analyze)
+		}
+
 		// V2 passive views require feature on + mode=v2.
 		monitorV2 := authenticated.Group("/channel-monitor-v2")
 		monitorV2.Use(panelRateLimiter.Heavy())
