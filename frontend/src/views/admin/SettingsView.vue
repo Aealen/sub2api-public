@@ -264,6 +264,135 @@
             </div>
           </div>
 
+          <!-- Drawing Check Prompt (model detection) -->
+          <div class="card">
+            <div class="border-b border-gray-100 px-6 py-4 dark:border-dark-700">
+              <div class="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <h2 class="text-lg font-semibold text-gray-900 dark:text-white">
+                    {{ t("admin.settings.drawingPrompt.title") }}
+                  </h2>
+                  <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
+                    {{ t("admin.settings.drawingPrompt.description") }}
+                  </p>
+                </div>
+                <span
+                  class="badge badge-primary flex-shrink-0"
+                  :title="t('admin.settings.drawingPrompt.currentVersion')"
+                >
+                  {{
+                    drawingPromptForm.version > 0
+                      ? `v${drawingPromptForm.version}`
+                      : t("admin.settings.drawingPrompt.builtinVersion")
+                  }}
+                </span>
+              </div>
+            </div>
+            <div class="space-y-5 p-6">
+              <div v-if="drawingPromptLoading" class="flex items-center gap-2 text-gray-500">
+                <div class="h-4 w-4 animate-spin rounded-full border-b-2 border-primary-600"></div>
+                {{ t("common.loading") }}
+              </div>
+
+              <template v-else>
+                <div>
+                  <label class="mb-1 block font-medium text-gray-900 dark:text-white">
+                    {{ t("admin.settings.drawingPrompt.contentLabel") }}
+                  </label>
+                  <textarea
+                    v-model="drawingPromptForm.content"
+                    rows="12"
+                    class="input min-h-[14rem] w-full resize-y font-mono text-sm leading-6"
+                    :placeholder="t('admin.settings.drawingPrompt.contentPlaceholder')"
+                  ></textarea>
+                </div>
+
+                <div>
+                  <label class="mb-1 block font-medium text-gray-900 dark:text-white">
+                    {{ t("admin.settings.drawingPrompt.nameLabel") }}
+                  </label>
+                  <input
+                    v-model="drawingPromptForm.name"
+                    type="text"
+                    maxlength="200"
+                    class="input w-full"
+                    :placeholder="t('admin.settings.drawingPrompt.namePlaceholder')"
+                  />
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2">
+                  <button
+                    class="btn btn-primary btn-sm"
+                    :disabled="drawingPromptSaving || !drawingPromptForm.content.trim()"
+                    @click="saveDrawingPrompt"
+                  >
+                    {{
+                      drawingPromptSaving
+                        ? t("admin.settings.drawingPrompt.saving")
+                        : t("admin.settings.drawingPrompt.saveAsNew")
+                    }}
+                  </button>
+                  <button
+                    class="btn btn-secondary btn-sm"
+                    :disabled="drawingPromptSaving"
+                    @click="resetDrawingPromptToDefault"
+                  >
+                    {{ t("admin.settings.drawingPrompt.resetToDefault") }}
+                  </button>
+                </div>
+
+                <!-- 版本历史 -->
+                <div class="border-t border-gray-100 pt-4 dark:border-dark-700">
+                  <h3 class="mb-2 text-sm font-medium text-gray-900 dark:text-white">
+                    {{ t("admin.settings.drawingPrompt.history") }}
+                  </h3>
+                  <p
+                    v-if="!drawingPromptVersions.length"
+                    class="text-sm text-gray-500 dark:text-gray-400"
+                  >
+                    {{ t("admin.settings.drawingPrompt.historyEmpty") }}
+                  </p>
+                  <ul v-else class="space-y-2">
+                    <li
+                      v-for="v in drawingPromptVersions"
+                      :key="v.id"
+                      class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-gray-100 px-3 py-2 dark:border-dark-700"
+                    >
+                      <div class="min-w-0">
+                        <div class="flex items-center gap-2">
+                          <span class="font-mono text-sm font-medium text-gray-900 dark:text-white">
+                            v{{ v.version }}
+                          </span>
+                          <span v-if="v.active" class="badge badge-success">{{
+                            t("admin.settings.drawingPrompt.activeBadge")
+                          }}</span>
+                          <span class="truncate text-sm text-gray-600 dark:text-gray-300">
+                            {{ v.name || "-" }}
+                          </span>
+                        </div>
+                        <p class="mt-0.5 text-xs text-gray-400 dark:text-gray-500">
+                          {{ v.created_at }}
+                        </p>
+                      </div>
+                      <button
+                        v-if="!v.active"
+                        class="btn btn-secondary btn-sm flex-shrink-0"
+                        :disabled="drawingPromptActivatingId === v.id"
+                        @click="activateDrawingPrompt(v.id)"
+                      >
+                        {{
+                          drawingPromptActivatingId === v.id
+                            ? t("admin.settings.drawingPrompt.activating")
+                            : t("admin.settings.drawingPrompt.activate")
+                        }}
+                      </button>
+                    </li>
+                  </ul>
+                </div>
+              </template>
+            </div>
+          </div>
+
           <!-- Rate Limit Cooldown (429) Settings -->
           <div class="card">
             <div
@@ -9295,6 +9424,20 @@ const overloadCooldownForm = reactive({
   cooldown_minutes: 10,
 });
 
+// 画图检测提示词（模型检测）状态
+const drawingPromptLoading = ref(true);
+const drawingPromptSaving = ref(false);
+const drawingPromptActivatingId = ref<number | null>(null);
+const drawingPromptVersions = ref<
+  import("@/api/admin/fingerprintPrompts").FingerprintPromptVersion[]
+>([]);
+const drawingPromptForm = reactive({
+  content: "",
+  name: "",
+  version: 0,
+});
+const drawingPromptDefaultContent = ref("");
+
 // Rate Limit Cooldown (429) 状态
 const rateLimit429CooldownLoading = ref(true);
 const rateLimit429CooldownSaving = ref(false);
@@ -12337,6 +12480,74 @@ async function saveOverloadCooldownSettings() {
   }
 }
 
+// ---------- 画图检测提示词（模型检测） ----------
+async function loadDrawingPrompt() {
+  drawingPromptLoading.value = true;
+  try {
+    const res = await adminAPI.fingerprintPrompts.listFingerprintPrompts("drawing");
+    drawingPromptVersions.value = res.versions || [];
+    drawingPromptDefaultContent.value = res.default_content || "";
+    drawingPromptForm.content = res.active_content || res.default_content || "";
+    drawingPromptForm.version = res.active_version ?? 0;
+    drawingPromptForm.name = "";
+  } catch (_error: unknown) {
+    // 静默失败：表单保留空态，用户可手动填写后保存
+  } finally {
+    drawingPromptLoading.value = false;
+  }
+}
+
+async function saveDrawingPrompt() {
+  const content = drawingPromptForm.content.trim();
+  if (!content) {
+    appStore.showError(t("admin.settings.drawingPrompt.contentRequired"));
+    return;
+  }
+  drawingPromptSaving.value = true;
+  try {
+    await adminAPI.fingerprintPrompts.createFingerprintPrompt({
+      kind: "drawing",
+      name: drawingPromptForm.name.trim(),
+      content,
+    });
+    appStore.showSuccess(t("admin.settings.drawingPrompt.saved"));
+    await loadDrawingPrompt();
+  } catch (error: unknown) {
+    appStore.showError(
+      extractApiErrorMessage(
+        error,
+        t("admin.settings.drawingPrompt.saveFailed"),
+      ),
+    );
+  } finally {
+    drawingPromptSaving.value = false;
+  }
+}
+
+async function activateDrawingPrompt(id: number) {
+  drawingPromptActivatingId.value = id;
+  try {
+    await adminAPI.fingerprintPrompts.activateFingerprintPrompt(id);
+    appStore.showSuccess(t("admin.settings.drawingPrompt.activated"));
+    await loadDrawingPrompt();
+  } catch (error: unknown) {
+    appStore.showError(
+      extractApiErrorMessage(
+        error,
+        t("admin.settings.drawingPrompt.activateFailed"),
+      ),
+    );
+  } finally {
+    drawingPromptActivatingId.value = null;
+  }
+}
+
+function resetDrawingPromptToDefault() {
+  if (drawingPromptDefaultContent.value) {
+    drawingPromptForm.content = drawingPromptDefaultContent.value;
+  }
+}
+
 // Panel API Rate Limit 方法
 async function loadPanelRateLimitSettings() {
   panelRateLimitLoading.value = true;
@@ -13055,6 +13266,7 @@ onMounted(() => {
   loadOllamaCloudUsageSettings();
   loadOpenCodeGoUsageSettings();
   loadOverloadCooldownSettings();
+  loadDrawingPrompt();
   loadRateLimit429CooldownSettings();
   loadPanelRateLimitSettings();
   loadStreamTimeoutSettings();

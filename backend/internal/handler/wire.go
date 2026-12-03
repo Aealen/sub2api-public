@@ -56,6 +56,7 @@ func ProvideAdminHandlers(
 	opencodeGoUsage *service.OpenCodeGoUsageService,
 	claudeResetCredits *service.ClaudeResetCreditService,
 	upstreamHandler *admin.UpstreamHandler,
+	fingerprintPromptHandler *admin.FingerprintPromptHandler,
 ) *AdminHandlers {
 	accountHandler.SetUpstreamBillingProbeService(upstreamBillingProbe)
 	accountHandler.SetUpstreamBalanceService(upstreamBalance)
@@ -103,6 +104,7 @@ func ProvideAdminHandlers(
 		Affiliate:              affiliateHandler,
 		Compliance:             complianceHandler,
 		AuditLog:               auditLogHandler,
+		FingerprintPrompt:      fingerprintPromptHandler,
 	}
 }
 
@@ -301,6 +303,7 @@ var ProviderSet = wire.NewSet(
 	admin.NewUserAttributeHandler,
 	admin.NewErrorPassthroughHandler,
 	admin.NewPromptRuleHandler,
+	admin.NewFingerprintPromptHandler,
 	admin.NewTLSFingerprintProfileHandler,
 	admin.NewPluginHandler,
 	admin.NewAdminAPIKeyHandler,

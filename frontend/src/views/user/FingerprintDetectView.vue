@@ -565,13 +565,10 @@
         </div>
 
         <div v-else-if="drawingHtml" class="mt-4" data-test="drawing-result">
-          <div class="overflow-hidden rounded-md border border-gray-200 bg-white dark:border-gray-700">
-            <iframe
-              class="h-96 w-full"
-              :srcdoc="drawingFitHtml(drawingHtml)"
-              sandbox="allow-scripts"
-              title="drawing-result"
-            />
+          <div
+            class="drawing-frame-lg w-full rounded-md border border-gray-200 dark:border-gray-700"
+          >
+            <iframe :srcdoc="drawingFitHtml(drawingHtml)" sandbox="allow-scripts" title="drawing-result" />
           </div>
           <button
             class="mt-2 text-xs text-indigo-600 hover:underline dark:text-indigo-400"
@@ -771,13 +768,12 @@
               <p class="mb-1.5 text-[10px] font-medium uppercase tracking-wide text-gray-400 dark:text-gray-500">
                 {{ t('fingerprint.overviewDrawingLabel') }}
               </p>
-              <iframe
+              <div
                 v-if="overviewTip.record.result?.html"
-                class="h-36 w-full rounded border border-gray-200 bg-white dark:border-gray-700"
-                :srcdoc="drawingThumbHtml(overviewTip.record)"
-                sandbox="allow-scripts"
-                title="overview-drawing"
-              />
+                class="drawing-frame-lg w-full rounded border border-gray-200 dark:border-gray-700"
+              >
+                <iframe :srcdoc="drawingThumbHtml(overviewTip.record)" sandbox="allow-scripts" title="overview-drawing" />
+              </div>
               <p v-else class="text-rose-500 dark:text-rose-400">
                 {{ overviewTip.record.result?.error || t('fingerprint.sampleFailed') }}
               </p>
@@ -905,14 +901,12 @@
                   </td>
                   <td class="py-2 pr-3 text-gray-900 dark:text-gray-100">{{ r.model }}</td>
                   <td class="py-2 pr-3">
-                    <iframe
+                    <div
                       v-if="r.kind === 'drawing' && drawingPreviewHtml(r)"
-                      class="h-20 w-36 rounded border border-gray-200 bg-white dark:border-gray-700"
-                      :srcdoc="drawingThumbHtml(r)"
-                      sandbox="allow-scripts"
-                      loading="lazy"
-                      title="drawing-preview"
-                    />
+                      class="drawing-frame-lg w-36 rounded border border-gray-200 dark:border-gray-700"
+                    >
+                      <iframe :srcdoc="drawingThumbHtml(r)" sandbox="allow-scripts" loading="lazy" title="drawing-preview" />
+                    </div>
                     <template v-else>
                       <span v-if="!r.prediction" class="text-gray-400">-</span>
                       <span v-else :class="matchTextClass(matchState(r))">
@@ -939,13 +933,16 @@
                 <tr v-if="expandedRecordId === r.id" class="border-b border-gray-100 dark:border-gray-800">
                   <td colspan="8" class="py-3">
                     <template v-if="r.kind === 'drawing'">
-                      <iframe
+                      <div
                         v-if="drawingPreviewHtml(r)"
-                        class="h-72 w-full rounded border border-gray-200 bg-white dark:border-gray-700"
-                        :srcdoc="drawingFitHtml(drawingPreviewHtml(r))"
-                        sandbox="allow-scripts"
-                        title="drawing-preview-large"
-                      />
+                        class="drawing-frame-lg w-full rounded border border-gray-200 dark:border-gray-700"
+                      >
+                        <iframe
+                          :srcdoc="drawingFitHtml(drawingPreviewHtml(r))"
+                          sandbox="allow-scripts"
+                          title="drawing-preview-large"
+                        />
+                      </div>
                       <p class="mt-2 text-xs text-gray-400 dark:text-gray-500">
                         {{ t('fingerprint.promptLabel') }}: {{ r.result?.prompt }}
                       </p>
@@ -1018,15 +1015,22 @@ const neonColors = ['#f5f5f5', '#d4d4d4', '#a3a3a3', '#737373', '#e5e5e5']
 // 默认检测模型优先项（分组提供时优先选中，否则回退列表首个）
 const PREFERRED_DEFAULT_MODEL = 'gpt-6.1-sol'
 
-// 画图检测提示词：鹈鹕骑自行车（含 2D 动画），要求仅输出自包含 HTML
-const DRAWING_PROMPT = `请创建一个完整、独立运行的HTML文件，使用SVG绘制一只正在骑自行车的鹈鹕，并制作成二维动画。
+// 画图检测提示词：默认文案仅作兜底，实际以 /fingerprint/info 下发的
+// 管理员可编辑版本为准（模板为空或接口失败时回退到这里）。
+const DEFAULT_DRAWING_PROMPT = `请创建一个完整、独立运行的HTML文件，使用SVG绘制一只正在骑自行车的鹈鹕，并制作成二维动画。
 要求鹈鹕和自行车都能清晰辨认，车轮持续转动，鹈鹕的双腿能够自然地踩动踏板，身体、车轮、踏板之间的运动关系合理协调。
 所有代码都包含在同一个HTML文件中，不依赖外部图片或动画素材，打开浏览器即可直接查看动画效果。
 输出要求：
 - 只输出完整的 HTML 代码，不要用 Markdown 代码围栏包裹，不要附加任何解释说明。
 - 鹈鹕需画出明显的翅膀并向前伸扶住车把，双脚踩在踏板上，喙与喉囊清晰可辨。
 - 页面背景为白色，图形居中并完整可见。
+- 动画必须使用 SVG 原生动画（<animate> / <animateTransform>）或 CSS @keyframes 实现，禁止使用 <script> 标签——页面在沙箱中运行，内联脚本会被安全策略拦截导致动画失效。
 - 不引用任何外部图片、字体、脚本或其他资源。`
+
+// DRAWING_PROMPT 当前生效的提示词（来自后端，管理员后台可编辑）。
+const DRAWING_PROMPT = ref(DEFAULT_DRAWING_PROMPT)
+// drawingPromptVersion 提示词版本号，0 表示内置兜底。
+const drawingPromptVersion = ref(0)
 
 // ---------- 状态 ----------
 type Phase = 'idle' | 'running' | 'analyzing' | 'done'
@@ -1212,9 +1216,14 @@ onMounted(async () => {
     .getInfo()
     .then((info) => {
       dataBuiltAt.value = info.built_at
+      // 提示词以服务端下发的为准（管理员后台可编辑）；缺失时保留内置兜底
+      if (info.drawing_prompt && info.drawing_prompt.trim()) {
+        DRAWING_PROMPT.value = info.drawing_prompt
+        drawingPromptVersion.value = info.drawing_prompt_version ?? 0
+      }
     })
     .catch(() => {
-      // 数据版本仅展示用途，加载失败不阻塞页面
+      // 数据版本与提示词仅展示/兜底用途，加载失败不阻塞页面
     })
 
   // 预生成一轮挑战，进页面即可看到提示词并可按需换题
@@ -1294,7 +1303,7 @@ async function startDrawing(): Promise<void> {
   drawingAbort = new AbortController()
   try {
     // 画图输出篇幅大，max_tokens 拉满到 64000 防截断
-    const text = await callChatCompletion(key.key, model, DRAWING_PROMPT, drawingAbort.signal, 64000)
+    const text = await callChatCompletion(key.key, model, DRAWING_PROMPT.value, drawingAbort.signal, 64000)
     if (!drawingAbort) return
     drawingRaw.value = text
     const html = extractHtml(text)
@@ -1307,7 +1316,7 @@ async function startDrawing(): Promise<void> {
     drawingPhase.value = 'done'
     highlightResult('drawing')
     fingerprintAPI
-      .saveDrawingRecord({ model, api_key_id: key.id, api_key_name: key.name, prompt: DRAWING_PROMPT, output: html })
+      .saveDrawingRecord({ model, api_key_id: key.id, api_key_name: key.name, prompt: DRAWING_PROMPT.value, output: html })
       .then(() => loadRecords())
       .catch((err) => console.error('save drawing record failed', err))
   } catch (err) {
@@ -1318,7 +1327,7 @@ async function startDrawing(): Promise<void> {
     highlightResult('drawing')
     // 失败同样落库（用于全站健康度判断）
     fingerprintAPI
-      .saveDrawingRecord({ model, api_key_id: key.id, api_key_name: key.name, prompt: DRAWING_PROMPT, output: '', error: message })
+      .saveDrawingRecord({ model, api_key_id: key.id, api_key_name: key.name, prompt: DRAWING_PROMPT.value, output: '', error: message })
       .then(() => loadRecords())
       .catch(() => {})
   }
@@ -1342,7 +1351,7 @@ function extractHtml(text: string): string {
 
 async function copyDrawingPrompt(): Promise<void> {
   try {
-    await navigator.clipboard.writeText(DRAWING_PROMPT)
+    await navigator.clipboard.writeText(DRAWING_PROMPT.value)
     drawingCopied.value = true
     setTimeout(() => {
       drawingCopied.value = false
@@ -1526,6 +1535,26 @@ function drawingPreviewHtml(r: FingerprintRecord): string {
   return typeof html === 'string' ? html : ''
 }
 
+// cspNonce 读取当前页面的 CSP nonce。
+//
+// 站点 CSP 用 nonce 白名单（script-src 'self' 'nonce-xxx' ...），srcdoc iframe
+// 继承父文档 CSP，模型产出的内联 <script> 默认会被拦截——表现为画面能渲染但
+// 动画静止。把父页面 nonce 注入 iframe 内脚本即可放行；iframe 带 sandbox
+// （allow-scripts 但无 allow-same-origin），脚本无法访问父页面 DOM/cookie，
+// 安全边界不变。
+function cspNonce(): string {
+  const el = document.querySelector('script[nonce]') as HTMLScriptElement | null
+  // nonce 属性在 DOM 里被浏览器隐藏，只能通过 .nonce property 读取
+  return el?.nonce || ''
+}
+
+// withScriptNonce 给 HTML 中所有内联 <script> 注入当前页面 nonce。
+function withScriptNonce(html: string): string {
+  const nonce = cspNonce()
+  if (!nonce) return html
+  return html.replace(/<script(?![^>]*\bnonce=)/gi, `<script nonce="${nonce}"`)
+}
+
 // drawingFitHtml 注入自适应样式，把模型生成的 HTML 适配到 iframe 尺寸。
 //
 // 各模型产出的画图 HTML 布局写法差异极大（grid + min-height:100vh、
@@ -1546,8 +1575,9 @@ function drawingFitHtml(html: string): string {
     'svg,canvas,img{display:block!important;width:100%!important;height:100%!important;' +
     'max-width:100%!important;max-height:100%!important;object-fit:contain!important;}' +
     '</style>'
-  if (html.toLowerCase().includes('</head>')) return html.replace(/<\/head>/i, style + '</head>')
-  return style + html
+  const source = withScriptNonce(html)
+  if (source.toLowerCase().includes('</head>')) return source.replace(/<\/head>/i, style + '</head>')
+  return style + source
 }
 
 // drawingThumbHtml 缩略图专用（同 drawingFitHtml，保留函数名供模板调用）。
@@ -1758,5 +1788,31 @@ function reset(): void {
   text-shadow:
     0 0 8px rgba(255, 255, 255, 0.9),
     0 0 20px rgba(229, 231, 235, 0.55);
+}
+
+/*
+ * 画图结果容器（气泡缩略图、记录列表缩略图、绘制结果、记录展开大图通用）。
+ *
+ * 按标准桌面视口 1280x800 渲染 iframe，容器用 aspect-ratio: 16/10 与视口
+ * 比例对齐，再通过容器查询单位按容器宽度等比缩放（calc(100cqw / 1280px)）。
+ * 这样模型产出的页面（含大标题/说明文字的完整页面，或纯 SVG 图形）都能
+ * 完整可见、按原始比例展示，既不留大片空白，也不会切掉上下内容。
+ */
+.drawing-frame-lg {
+  container-type: inline-size;
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 16 / 10;
+  background: #fff;
+}
+.drawing-frame-lg > iframe {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1280px;
+  height: 800px;
+  border: 0;
+  transform-origin: top left;
+  transform: scale(calc(100cqw / 1280px));
 }
 </style>

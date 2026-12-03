@@ -64,6 +64,10 @@ export interface FingerprintAnalysis {
 
 export interface FingerprintInfo {
   built_at: string
+  /** 画图检测提示词（管理员后台可编辑，实时读库） */
+  drawing_prompt?: string
+  /** 提示词版本号；0 表示使用内置兜底文案 */
+  drawing_prompt_version?: number
 }
 
 /** 生成挑战；count 省略时为一轮条数（3），换题场景可单取 1 条 */

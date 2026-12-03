@@ -909,6 +909,36 @@ var (
 			},
 		},
 	}
+	// FingerprintPromptTemplatesColumns holds the columns for the "fingerprint_prompt_templates" table.
+	FingerprintPromptTemplatesColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt64, Increment: true},
+		{Name: "created_at", Type: field.TypeTime, SchemaType: map[string]string{"postgres": "timestamptz"}},
+		{Name: "updated_at", Type: field.TypeTime, SchemaType: map[string]string{"postgres": "timestamptz"}},
+		{Name: "kind", Type: field.TypeString, Size: 32},
+		{Name: "name", Type: field.TypeString, Nullable: true, Size: 200, Default: ""},
+		{Name: "content", Type: field.TypeString, Size: 2147483647},
+		{Name: "version", Type: field.TypeInt, Default: 1},
+		{Name: "active", Type: field.TypeBool, Default: false},
+		{Name: "created_by", Type: field.TypeInt64, Nullable: true, Default: 0},
+	}
+	// FingerprintPromptTemplatesTable holds the schema information for the "fingerprint_prompt_templates" table.
+	FingerprintPromptTemplatesTable = &schema.Table{
+		Name:       "fingerprint_prompt_templates",
+		Columns:    FingerprintPromptTemplatesColumns,
+		PrimaryKey: []*schema.Column{FingerprintPromptTemplatesColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "fingerprintprompttemplate_kind_active",
+				Unique:  false,
+				Columns: []*schema.Column{FingerprintPromptTemplatesColumns[3], FingerprintPromptTemplatesColumns[7]},
+			},
+			{
+				Name:    "fingerprintprompttemplate_kind_version",
+				Unique:  false,
+				Columns: []*schema.Column{FingerprintPromptTemplatesColumns[3], FingerprintPromptTemplatesColumns[6]},
+			},
+		},
+	}
 	// FingerprintRecordsColumns holds the columns for the "fingerprint_records" table.
 	FingerprintRecordsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt64, Increment: true},
@@ -2198,6 +2228,7 @@ var (
 		ChannelMonitorRequestTemplatesTable,
 		CompositeModelRoutesTable,
 		ErrorPassthroughRulesTable,
+		FingerprintPromptTemplatesTable,
 		FingerprintRecordsTable,
 		GroupsTable,
 		IdempotencyRecordsTable,
@@ -2288,6 +2319,9 @@ func init() {
 	}
 	ErrorPassthroughRulesTable.Annotation = &entsql.Annotation{
 		Table: "error_passthrough_rules",
+	}
+	FingerprintPromptTemplatesTable.Annotation = &entsql.Annotation{
+		Table: "fingerprint_prompt_templates",
 	}
 	FingerprintRecordsTable.Annotation = &entsql.Annotation{
 		Table: "fingerprint_records",

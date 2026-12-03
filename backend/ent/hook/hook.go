@@ -201,6 +201,18 @@ func (f ErrorPassthroughRuleFunc) Mutate(ctx context.Context, m ent.Mutation) (e
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.ErrorPassthroughRuleMutation", m)
 }
 
+// The FingerprintPromptTemplateFunc type is an adapter to allow the use of ordinary
+// function as FingerprintPromptTemplate mutator.
+type FingerprintPromptTemplateFunc func(context.Context, *ent.FingerprintPromptTemplateMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f FingerprintPromptTemplateFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.FingerprintPromptTemplateMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.FingerprintPromptTemplateMutation", m)
+}
+
 // The FingerprintRecordFunc type is an adapter to allow the use of ordinary
 // function as FingerprintRecord mutator.
 type FingerprintRecordFunc func(context.Context, *ent.FingerprintRecordMutation) (ent.Value, error)

@@ -31,6 +31,7 @@ import (
 	"github.com/Wei-Shaw/sub2api/ent/channelmonitorrequesttemplate"
 	"github.com/Wei-Shaw/sub2api/ent/compositemodelroute"
 	"github.com/Wei-Shaw/sub2api/ent/errorpassthroughrule"
+	"github.com/Wei-Shaw/sub2api/ent/fingerprintprompttemplate"
 	"github.com/Wei-Shaw/sub2api/ent/fingerprintrecord"
 	"github.com/Wei-Shaw/sub2api/ent/group"
 	"github.com/Wei-Shaw/sub2api/ent/idempotencyrecord"
@@ -97,6 +98,8 @@ type Client struct {
 	CompositeModelRoute *CompositeModelRouteClient
 	// ErrorPassthroughRule is the client for interacting with the ErrorPassthroughRule builders.
 	ErrorPassthroughRule *ErrorPassthroughRuleClient
+	// FingerprintPromptTemplate is the client for interacting with the FingerprintPromptTemplate builders.
+	FingerprintPromptTemplate *FingerprintPromptTemplateClient
 	// FingerprintRecord is the client for interacting with the FingerprintRecord builders.
 	FingerprintRecord *FingerprintRecordClient
 	// Group is the client for interacting with the Group builders.
@@ -174,6 +177,7 @@ func (c *Client) init() {
 	c.ChannelMonitorRequestTemplate = NewChannelMonitorRequestTemplateClient(c.config)
 	c.CompositeModelRoute = NewCompositeModelRouteClient(c.config)
 	c.ErrorPassthroughRule = NewErrorPassthroughRuleClient(c.config)
+	c.FingerprintPromptTemplate = NewFingerprintPromptTemplateClient(c.config)
 	c.FingerprintRecord = NewFingerprintRecordClient(c.config)
 	c.Group = NewGroupClient(c.config)
 	c.IdempotencyRecord = NewIdempotencyRecordClient(c.config)
@@ -307,6 +311,7 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		ChannelMonitorRequestTemplate: NewChannelMonitorRequestTemplateClient(cfg),
 		CompositeModelRoute:           NewCompositeModelRouteClient(cfg),
 		ErrorPassthroughRule:          NewErrorPassthroughRuleClient(cfg),
+		FingerprintPromptTemplate:     NewFingerprintPromptTemplateClient(cfg),
 		FingerprintRecord:             NewFingerprintRecordClient(cfg),
 		Group:                         NewGroupClient(cfg),
 		IdempotencyRecord:             NewIdempotencyRecordClient(cfg),
@@ -367,6 +372,7 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		ChannelMonitorRequestTemplate: NewChannelMonitorRequestTemplateClient(cfg),
 		CompositeModelRoute:           NewCompositeModelRouteClient(cfg),
 		ErrorPassthroughRule:          NewErrorPassthroughRuleClient(cfg),
+		FingerprintPromptTemplate:     NewFingerprintPromptTemplateClient(cfg),
 		FingerprintRecord:             NewFingerprintRecordClient(cfg),
 		Group:                         NewGroupClient(cfg),
 		IdempotencyRecord:             NewIdempotencyRecordClient(cfg),
@@ -425,13 +431,14 @@ func (c *Client) Use(hooks ...Hook) {
 		c.AuthIdentity, c.AuthIdentityChannel, c.BatchImageEvent, c.BatchImageItem,
 		c.BatchImageJob, c.ChannelMonitor, c.ChannelMonitorDailyRollup,
 		c.ChannelMonitorHistory, c.ChannelMonitorRequestTemplate,
-		c.CompositeModelRoute, c.ErrorPassthroughRule, c.FingerprintRecord, c.Group,
-		c.IdempotencyRecord, c.IdentityAdoptionDecision, c.PaymentAuditLog,
-		c.PaymentOrder, c.PaymentProviderInstance, c.PendingAuthSession, c.PromoCode,
-		c.PromoCodeUsage, c.PromptRule, c.Proxy, c.RedeemCode, c.SecuritySecret,
-		c.Setting, c.SubscriptionPlan, c.TLSFingerprintProfile, c.UsageCleanupTask,
-		c.UsageLog, c.User, c.UserAllowedGroup, c.UserAttributeDefinition,
-		c.UserAttributeValue, c.UserPlatformQuota, c.UserSubscription,
+		c.CompositeModelRoute, c.ErrorPassthroughRule, c.FingerprintPromptTemplate,
+		c.FingerprintRecord, c.Group, c.IdempotencyRecord, c.IdentityAdoptionDecision,
+		c.PaymentAuditLog, c.PaymentOrder, c.PaymentProviderInstance,
+		c.PendingAuthSession, c.PromoCode, c.PromoCodeUsage, c.PromptRule, c.Proxy,
+		c.RedeemCode, c.SecuritySecret, c.Setting, c.SubscriptionPlan,
+		c.TLSFingerprintProfile, c.UsageCleanupTask, c.UsageLog, c.User,
+		c.UserAllowedGroup, c.UserAttributeDefinition, c.UserAttributeValue,
+		c.UserPlatformQuota, c.UserSubscription,
 	} {
 		n.Use(hooks...)
 	}
@@ -445,13 +452,14 @@ func (c *Client) Intercept(interceptors ...Interceptor) {
 		c.AuthIdentity, c.AuthIdentityChannel, c.BatchImageEvent, c.BatchImageItem,
 		c.BatchImageJob, c.ChannelMonitor, c.ChannelMonitorDailyRollup,
 		c.ChannelMonitorHistory, c.ChannelMonitorRequestTemplate,
-		c.CompositeModelRoute, c.ErrorPassthroughRule, c.FingerprintRecord, c.Group,
-		c.IdempotencyRecord, c.IdentityAdoptionDecision, c.PaymentAuditLog,
-		c.PaymentOrder, c.PaymentProviderInstance, c.PendingAuthSession, c.PromoCode,
-		c.PromoCodeUsage, c.PromptRule, c.Proxy, c.RedeemCode, c.SecuritySecret,
-		c.Setting, c.SubscriptionPlan, c.TLSFingerprintProfile, c.UsageCleanupTask,
-		c.UsageLog, c.User, c.UserAllowedGroup, c.UserAttributeDefinition,
-		c.UserAttributeValue, c.UserPlatformQuota, c.UserSubscription,
+		c.CompositeModelRoute, c.ErrorPassthroughRule, c.FingerprintPromptTemplate,
+		c.FingerprintRecord, c.Group, c.IdempotencyRecord, c.IdentityAdoptionDecision,
+		c.PaymentAuditLog, c.PaymentOrder, c.PaymentProviderInstance,
+		c.PendingAuthSession, c.PromoCode, c.PromoCodeUsage, c.PromptRule, c.Proxy,
+		c.RedeemCode, c.SecuritySecret, c.Setting, c.SubscriptionPlan,
+		c.TLSFingerprintProfile, c.UsageCleanupTask, c.UsageLog, c.User,
+		c.UserAllowedGroup, c.UserAttributeDefinition, c.UserAttributeValue,
+		c.UserPlatformQuota, c.UserSubscription,
 	} {
 		n.Intercept(interceptors...)
 	}
@@ -492,6 +500,8 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.CompositeModelRoute.mutate(ctx, m)
 	case *ErrorPassthroughRuleMutation:
 		return c.ErrorPassthroughRule.mutate(ctx, m)
+	case *FingerprintPromptTemplateMutation:
+		return c.FingerprintPromptTemplate.mutate(ctx, m)
 	case *FingerprintRecordMutation:
 		return c.FingerprintRecord.mutate(ctx, m)
 	case *GroupMutation:
@@ -3029,6 +3039,139 @@ func (c *ErrorPassthroughRuleClient) mutate(ctx context.Context, m *ErrorPassthr
 		return (&ErrorPassthroughRuleDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
 		return nil, fmt.Errorf("ent: unknown ErrorPassthroughRule mutation op: %q", m.Op())
+	}
+}
+
+// FingerprintPromptTemplateClient is a client for the FingerprintPromptTemplate schema.
+type FingerprintPromptTemplateClient struct {
+	config
+}
+
+// NewFingerprintPromptTemplateClient returns a client for the FingerprintPromptTemplate from the given config.
+func NewFingerprintPromptTemplateClient(c config) *FingerprintPromptTemplateClient {
+	return &FingerprintPromptTemplateClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `fingerprintprompttemplate.Hooks(f(g(h())))`.
+func (c *FingerprintPromptTemplateClient) Use(hooks ...Hook) {
+	c.hooks.FingerprintPromptTemplate = append(c.hooks.FingerprintPromptTemplate, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `fingerprintprompttemplate.Intercept(f(g(h())))`.
+func (c *FingerprintPromptTemplateClient) Intercept(interceptors ...Interceptor) {
+	c.inters.FingerprintPromptTemplate = append(c.inters.FingerprintPromptTemplate, interceptors...)
+}
+
+// Create returns a builder for creating a FingerprintPromptTemplate entity.
+func (c *FingerprintPromptTemplateClient) Create() *FingerprintPromptTemplateCreate {
+	mutation := newFingerprintPromptTemplateMutation(c.config, OpCreate)
+	return &FingerprintPromptTemplateCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of FingerprintPromptTemplate entities.
+func (c *FingerprintPromptTemplateClient) CreateBulk(builders ...*FingerprintPromptTemplateCreate) *FingerprintPromptTemplateCreateBulk {
+	return &FingerprintPromptTemplateCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *FingerprintPromptTemplateClient) MapCreateBulk(slice any, setFunc func(*FingerprintPromptTemplateCreate, int)) *FingerprintPromptTemplateCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &FingerprintPromptTemplateCreateBulk{err: fmt.Errorf("calling to FingerprintPromptTemplateClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*FingerprintPromptTemplateCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &FingerprintPromptTemplateCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for FingerprintPromptTemplate.
+func (c *FingerprintPromptTemplateClient) Update() *FingerprintPromptTemplateUpdate {
+	mutation := newFingerprintPromptTemplateMutation(c.config, OpUpdate)
+	return &FingerprintPromptTemplateUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *FingerprintPromptTemplateClient) UpdateOne(_m *FingerprintPromptTemplate) *FingerprintPromptTemplateUpdateOne {
+	mutation := newFingerprintPromptTemplateMutation(c.config, OpUpdateOne, withFingerprintPromptTemplate(_m))
+	return &FingerprintPromptTemplateUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *FingerprintPromptTemplateClient) UpdateOneID(id int64) *FingerprintPromptTemplateUpdateOne {
+	mutation := newFingerprintPromptTemplateMutation(c.config, OpUpdateOne, withFingerprintPromptTemplateID(id))
+	return &FingerprintPromptTemplateUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for FingerprintPromptTemplate.
+func (c *FingerprintPromptTemplateClient) Delete() *FingerprintPromptTemplateDelete {
+	mutation := newFingerprintPromptTemplateMutation(c.config, OpDelete)
+	return &FingerprintPromptTemplateDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *FingerprintPromptTemplateClient) DeleteOne(_m *FingerprintPromptTemplate) *FingerprintPromptTemplateDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *FingerprintPromptTemplateClient) DeleteOneID(id int64) *FingerprintPromptTemplateDeleteOne {
+	builder := c.Delete().Where(fingerprintprompttemplate.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &FingerprintPromptTemplateDeleteOne{builder}
+}
+
+// Query returns a query builder for FingerprintPromptTemplate.
+func (c *FingerprintPromptTemplateClient) Query() *FingerprintPromptTemplateQuery {
+	return &FingerprintPromptTemplateQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeFingerprintPromptTemplate},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a FingerprintPromptTemplate entity by its id.
+func (c *FingerprintPromptTemplateClient) Get(ctx context.Context, id int64) (*FingerprintPromptTemplate, error) {
+	return c.Query().Where(fingerprintprompttemplate.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *FingerprintPromptTemplateClient) GetX(ctx context.Context, id int64) *FingerprintPromptTemplate {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// Hooks returns the client hooks.
+func (c *FingerprintPromptTemplateClient) Hooks() []Hook {
+	return c.hooks.FingerprintPromptTemplate
+}
+
+// Interceptors returns the client interceptors.
+func (c *FingerprintPromptTemplateClient) Interceptors() []Interceptor {
+	return c.inters.FingerprintPromptTemplate
+}
+
+func (c *FingerprintPromptTemplateClient) mutate(ctx context.Context, m *FingerprintPromptTemplateMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&FingerprintPromptTemplateCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&FingerprintPromptTemplateUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&FingerprintPromptTemplateUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&FingerprintPromptTemplateDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown FingerprintPromptTemplate mutation op: %q", m.Op())
 	}
 }
 
@@ -7127,24 +7270,26 @@ type (
 		AuthIdentityChannel, BatchImageEvent, BatchImageItem, BatchImageJob,
 		ChannelMonitor, ChannelMonitorDailyRollup, ChannelMonitorHistory,
 		ChannelMonitorRequestTemplate, CompositeModelRoute, ErrorPassthroughRule,
-		FingerprintRecord, Group, IdempotencyRecord, IdentityAdoptionDecision,
-		PaymentAuditLog, PaymentOrder, PaymentProviderInstance, PendingAuthSession,
-		PromoCode, PromoCodeUsage, PromptRule, Proxy, RedeemCode, SecuritySecret,
-		Setting, SubscriptionPlan, TLSFingerprintProfile, UsageCleanupTask, UsageLog,
-		User, UserAllowedGroup, UserAttributeDefinition, UserAttributeValue,
-		UserPlatformQuota, UserSubscription []ent.Hook
+		FingerprintPromptTemplate, FingerprintRecord, Group, IdempotencyRecord,
+		IdentityAdoptionDecision, PaymentAuditLog, PaymentOrder,
+		PaymentProviderInstance, PendingAuthSession, PromoCode, PromoCodeUsage,
+		PromptRule, Proxy, RedeemCode, SecuritySecret, Setting, SubscriptionPlan,
+		TLSFingerprintProfile, UsageCleanupTask, UsageLog, User, UserAllowedGroup,
+		UserAttributeDefinition, UserAttributeValue, UserPlatformQuota,
+		UserSubscription []ent.Hook
 	}
 	inters struct {
 		APIKey, Account, AccountGroup, Announcement, AnnouncementRead, AuthIdentity,
 		AuthIdentityChannel, BatchImageEvent, BatchImageItem, BatchImageJob,
 		ChannelMonitor, ChannelMonitorDailyRollup, ChannelMonitorHistory,
 		ChannelMonitorRequestTemplate, CompositeModelRoute, ErrorPassthroughRule,
-		FingerprintRecord, Group, IdempotencyRecord, IdentityAdoptionDecision,
-		PaymentAuditLog, PaymentOrder, PaymentProviderInstance, PendingAuthSession,
-		PromoCode, PromoCodeUsage, PromptRule, Proxy, RedeemCode, SecuritySecret,
-		Setting, SubscriptionPlan, TLSFingerprintProfile, UsageCleanupTask, UsageLog,
-		User, UserAllowedGroup, UserAttributeDefinition, UserAttributeValue,
-		UserPlatformQuota, UserSubscription []ent.Interceptor
+		FingerprintPromptTemplate, FingerprintRecord, Group, IdempotencyRecord,
+		IdentityAdoptionDecision, PaymentAuditLog, PaymentOrder,
+		PaymentProviderInstance, PendingAuthSession, PromoCode, PromoCodeUsage,
+		PromptRule, Proxy, RedeemCode, SecuritySecret, Setting, SubscriptionPlan,
+		TLSFingerprintProfile, UsageCleanupTask, UsageLog, User, UserAllowedGroup,
+		UserAttributeDefinition, UserAttributeValue, UserPlatformQuota,
+		UserSubscription []ent.Interceptor
 	}
 )
 
