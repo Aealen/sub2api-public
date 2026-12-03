@@ -184,6 +184,11 @@
                 <div v-if="row.cache_read_tokens > 0" class="inline-flex items-center gap-1">
                   <svg class="h-3.5 w-3.5 text-sky-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4" /></svg>
                   <span class="font-medium text-sky-600 dark:text-sky-400">{{ formatCacheTokens(row.cache_read_tokens) }}</span>
+                  <span
+                    v-if="cacheHitRateText(row)"
+                    :title="t('usage.cacheHitRateHint')"
+                    class="inline-flex cursor-help items-center rounded px-1 py-px text-[10px] font-medium leading-tight bg-sky-100 text-sky-600 ring-1 ring-inset ring-sky-200 dark:bg-sky-500/20 dark:text-sky-400 dark:ring-sky-500/30"
+                  >{{ t('usage.cacheHitRateBadge', { rate: cacheHitRateText(row) }) }}</span>
                 </div>
                 <div v-if="row.cache_creation_tokens > 0" class="inline-flex items-center gap-1">
                   <svg class="h-3.5 w-3.5 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
@@ -407,6 +412,10 @@
             <div v-if="tokenTooltipData && tokenTooltipData.cache_read_tokens > 0" class="flex items-center justify-between gap-4">
               <span class="text-gray-400">{{ t('admin.usage.cacheReadTokens') }}</span>
               <span class="font-medium text-white">{{ tokenTooltipData.cache_read_tokens.toLocaleString() }}</span>
+            </div>
+            <div v-if="tokenTooltipData && cacheHitRateText(tokenTooltipData)" class="flex items-center justify-between gap-4">
+              <span class="text-gray-400">{{ t('usage.cacheHitRateLabel') }}</span>
+              <span class="font-medium text-sky-400">{{ cacheHitRateText(tokenTooltipData) }}</span>
             </div>
           </div>
           <div class="flex items-center justify-between gap-6 border-t border-gray-700 pt-1.5">
@@ -656,6 +665,16 @@ const copiedRequestId = ref<string | null>(null)
 const showAccountBilling = props.showAccountBilling
 
 // 上游积分最多保留 2 位小数（Kiro credits 有小数）。
+// cacheHitRateText 缓存命中率：缓存读取 /（输入 + 缓存读取 + 缓存写入）。
+// 无缓存读取时返回 null（不展示）。
+const cacheHitRateText = (row: { input_tokens?: number | null; cache_read_tokens?: number | null; cache_creation_tokens?: number | null }): string | null => {
+  const read = row.cache_read_tokens || 0
+  if (read <= 0) return null
+  const promptTotal = (row.input_tokens || 0) + read + (row.cache_creation_tokens || 0)
+  if (promptTotal <= 0) return null
+  return `${Math.round((read / promptTotal) * 100)}%`
+}
+
 const formatUpstreamCredits = (value: number | null | undefined): string =>
   Number(value ?? 0).toLocaleString(undefined, { maximumFractionDigits: 2 })
 const showUpstreamEndpoint = props.showUpstreamEndpoint

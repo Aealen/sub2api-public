@@ -909,6 +909,42 @@ var (
 			},
 		},
 	}
+	// FingerprintRecordsColumns holds the columns for the "fingerprint_records" table.
+	FingerprintRecordsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt64, Increment: true},
+		{Name: "user_id", Type: field.TypeInt64},
+		{Name: "api_key_id", Type: field.TypeInt64, Nullable: true},
+		{Name: "api_key_name", Type: field.TypeString, Nullable: true, Default: ""},
+		{Name: "model", Type: field.TypeString},
+		{Name: "kind", Type: field.TypeString, Default: "fingerprint"},
+		{Name: "prediction", Type: field.TypeString, Nullable: true, Default: ""},
+		{Name: "prediction_name", Type: field.TypeString, Nullable: true, Default: ""},
+		{Name: "family_prediction", Type: field.TypeString, Nullable: true, Default: ""},
+		{Name: "decision", Type: field.TypeString},
+		{Name: "probability", Type: field.TypeFloat64, Nullable: true},
+		{Name: "used_outputs", Type: field.TypeInt, Default: 0},
+		{Name: "total_outputs", Type: field.TypeInt, Default: 0},
+		{Name: "result", Type: field.TypeJSON, Nullable: true},
+		{Name: "created_at", Type: field.TypeTime, SchemaType: map[string]string{"postgres": "timestamptz"}},
+	}
+	// FingerprintRecordsTable holds the schema information for the "fingerprint_records" table.
+	FingerprintRecordsTable = &schema.Table{
+		Name:       "fingerprint_records",
+		Columns:    FingerprintRecordsColumns,
+		PrimaryKey: []*schema.Column{FingerprintRecordsColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "fingerprintrecord_user_id_created_at",
+				Unique:  false,
+				Columns: []*schema.Column{FingerprintRecordsColumns[1], FingerprintRecordsColumns[14]},
+			},
+			{
+				Name:    "fingerprintrecord_created_at",
+				Unique:  false,
+				Columns: []*schema.Column{FingerprintRecordsColumns[14]},
+			},
+		},
+	}
 	// GroupsColumns holds the columns for the "groups" table.
 	GroupsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt64, Increment: true},
@@ -2162,6 +2198,7 @@ var (
 		ChannelMonitorRequestTemplatesTable,
 		CompositeModelRoutesTable,
 		ErrorPassthroughRulesTable,
+		FingerprintRecordsTable,
 		GroupsTable,
 		IdempotencyRecordsTable,
 		IdentityAdoptionDecisionsTable,
@@ -2251,6 +2288,9 @@ func init() {
 	}
 	ErrorPassthroughRulesTable.Annotation = &entsql.Annotation{
 		Table: "error_passthrough_rules",
+	}
+	FingerprintRecordsTable.Annotation = &entsql.Annotation{
+		Table: "fingerprint_records",
 	}
 	GroupsTable.Annotation = &entsql.Annotation{
 		Table: "groups",

@@ -216,6 +216,18 @@ const routes: RouteRecordRaw[] = [
     }
   },
   {
+    path: '/fingerprint',
+    name: 'FingerprintDetect',
+    component: () => import('@/views/user/FingerprintDetectView.vue'),
+    meta: {
+      requiresAuth: true,
+      requiresAdmin: false,
+      title: 'Fingerprint Detection',
+      titleKey: 'fingerprint.title',
+      descriptionKey: 'fingerprint.description'
+    }
+  },
+  {
     path: '/batch-image',
     name: 'BatchImageGuide',
     alias: '/docs/batch-image',

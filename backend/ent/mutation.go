@@ -28,6 +28,7 @@ import (
 	"github.com/Wei-Shaw/sub2api/ent/channelmonitorrequesttemplate"
 	"github.com/Wei-Shaw/sub2api/ent/compositemodelroute"
 	"github.com/Wei-Shaw/sub2api/ent/errorpassthroughrule"
+	"github.com/Wei-Shaw/sub2api/ent/fingerprintrecord"
 	"github.com/Wei-Shaw/sub2api/ent/group"
 	"github.com/Wei-Shaw/sub2api/ent/idempotencyrecord"
 	"github.com/Wei-Shaw/sub2api/ent/identityadoptiondecision"
@@ -81,6 +82,7 @@ const (
 	TypeChannelMonitorRequestTemplate = "ChannelMonitorRequestTemplate"
 	TypeCompositeModelRoute           = "CompositeModelRoute"
 	TypeErrorPassthroughRule          = "ErrorPassthroughRule"
+	TypeFingerprintRecord             = "FingerprintRecord"
 	TypeGroup                         = "Group"
 	TypeIdempotencyRecord             = "IdempotencyRecord"
 	TypeIdentityAdoptionDecision      = "IdentityAdoptionDecision"
@@ -22469,6 +22471,1340 @@ func (m *ErrorPassthroughRuleMutation) ClearEdge(name string) error {
 // It returns an error if the edge is not defined in the schema.
 func (m *ErrorPassthroughRuleMutation) ResetEdge(name string) error {
 	return fmt.Errorf("unknown ErrorPassthroughRule edge %s", name)
+}
+
+// FingerprintRecordMutation represents an operation that mutates the FingerprintRecord nodes in the graph.
+type FingerprintRecordMutation struct {
+	config
+	op                Op
+	typ               string
+	id                *int64
+	user_id           *int64
+	adduser_id        *int64
+	api_key_id        *int64
+	addapi_key_id     *int64
+	api_key_name      *string
+	model             *string
+	kind              *string
+	prediction        *string
+	prediction_name   *string
+	family_prediction *string
+	decision          *string
+	probability       *float64
+	addprobability    *float64
+	used_outputs      *int
+	addused_outputs   *int
+	total_outputs     *int
+	addtotal_outputs  *int
+	result            *map[string]interface{}
+	created_at        *time.Time
+	clearedFields     map[string]struct{}
+	done              bool
+	oldValue          func(context.Context) (*FingerprintRecord, error)
+	predicates        []predicate.FingerprintRecord
+}
+
+var _ ent.Mutation = (*FingerprintRecordMutation)(nil)
+
+// fingerprintrecordOption allows management of the mutation configuration using functional options.
+type fingerprintrecordOption func(*FingerprintRecordMutation)
+
+// newFingerprintRecordMutation creates new mutation for the FingerprintRecord entity.
+func newFingerprintRecordMutation(c config, op Op, opts ...fingerprintrecordOption) *FingerprintRecordMutation {
+	m := &FingerprintRecordMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeFingerprintRecord,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withFingerprintRecordID sets the ID field of the mutation.
+func withFingerprintRecordID(id int64) fingerprintrecordOption {
+	return func(m *FingerprintRecordMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *FingerprintRecord
+		)
+		m.oldValue = func(ctx context.Context) (*FingerprintRecord, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().FingerprintRecord.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withFingerprintRecord sets the old FingerprintRecord of the mutation.
+func withFingerprintRecord(node *FingerprintRecord) fingerprintrecordOption {
+	return func(m *FingerprintRecordMutation) {
+		m.oldValue = func(context.Context) (*FingerprintRecord, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m FingerprintRecordMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m FingerprintRecordMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *FingerprintRecordMutation) ID() (id int64, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *FingerprintRecordMutation) IDs(ctx context.Context) ([]int64, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []int64{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().FingerprintRecord.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetUserID sets the "user_id" field.
+func (m *FingerprintRecordMutation) SetUserID(i int64) {
+	m.user_id = &i
+	m.adduser_id = nil
+}
+
+// UserID returns the value of the "user_id" field in the mutation.
+func (m *FingerprintRecordMutation) UserID() (r int64, exists bool) {
+	v := m.user_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUserID returns the old "user_id" field's value of the FingerprintRecord entity.
+// If the FingerprintRecord object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *FingerprintRecordMutation) OldUserID(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUserID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUserID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUserID: %w", err)
+	}
+	return oldValue.UserID, nil
+}
+
+// AddUserID adds i to the "user_id" field.
+func (m *FingerprintRecordMutation) AddUserID(i int64) {
+	if m.adduser_id != nil {
+		*m.adduser_id += i
+	} else {
+		m.adduser_id = &i
+	}
+}
+
+// AddedUserID returns the value that was added to the "user_id" field in this mutation.
+func (m *FingerprintRecordMutation) AddedUserID() (r int64, exists bool) {
+	v := m.adduser_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetUserID resets all changes to the "user_id" field.
+func (m *FingerprintRecordMutation) ResetUserID() {
+	m.user_id = nil
+	m.adduser_id = nil
+}
+
+// SetAPIKeyID sets the "api_key_id" field.
+func (m *FingerprintRecordMutation) SetAPIKeyID(i int64) {
+	m.api_key_id = &i
+	m.addapi_key_id = nil
+}
+
+// APIKeyID returns the value of the "api_key_id" field in the mutation.
+func (m *FingerprintRecordMutation) APIKeyID() (r int64, exists bool) {
+	v := m.api_key_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAPIKeyID returns the old "api_key_id" field's value of the FingerprintRecord entity.
+// If the FingerprintRecord object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *FingerprintRecordMutation) OldAPIKeyID(ctx context.Context) (v *int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAPIKeyID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAPIKeyID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAPIKeyID: %w", err)
+	}
+	return oldValue.APIKeyID, nil
+}
+
+// AddAPIKeyID adds i to the "api_key_id" field.
+func (m *FingerprintRecordMutation) AddAPIKeyID(i int64) {
+	if m.addapi_key_id != nil {
+		*m.addapi_key_id += i
+	} else {
+		m.addapi_key_id = &i
+	}
+}
+
+// AddedAPIKeyID returns the value that was added to the "api_key_id" field in this mutation.
+func (m *FingerprintRecordMutation) AddedAPIKeyID() (r int64, exists bool) {
+	v := m.addapi_key_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearAPIKeyID clears the value of the "api_key_id" field.
+func (m *FingerprintRecordMutation) ClearAPIKeyID() {
+	m.api_key_id = nil
+	m.addapi_key_id = nil
+	m.clearedFields[fingerprintrecord.FieldAPIKeyID] = struct{}{}
+}
+
+// APIKeyIDCleared returns if the "api_key_id" field was cleared in this mutation.
+func (m *FingerprintRecordMutation) APIKeyIDCleared() bool {
+	_, ok := m.clearedFields[fingerprintrecord.FieldAPIKeyID]
+	return ok
+}
+
+// ResetAPIKeyID resets all changes to the "api_key_id" field.
+func (m *FingerprintRecordMutation) ResetAPIKeyID() {
+	m.api_key_id = nil
+	m.addapi_key_id = nil
+	delete(m.clearedFields, fingerprintrecord.FieldAPIKeyID)
+}
+
+// SetAPIKeyName sets the "api_key_name" field.
+func (m *FingerprintRecordMutation) SetAPIKeyName(s string) {
+	m.api_key_name = &s
+}
+
+// APIKeyName returns the value of the "api_key_name" field in the mutation.
+func (m *FingerprintRecordMutation) APIKeyName() (r string, exists bool) {
+	v := m.api_key_name
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAPIKeyName returns the old "api_key_name" field's value of the FingerprintRecord entity.
+// If the FingerprintRecord object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *FingerprintRecordMutation) OldAPIKeyName(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAPIKeyName is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAPIKeyName requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAPIKeyName: %w", err)
+	}
+	return oldValue.APIKeyName, nil
+}
+
+// ClearAPIKeyName clears the value of the "api_key_name" field.
+func (m *FingerprintRecordMutation) ClearAPIKeyName() {
+	m.api_key_name = nil
+	m.clearedFields[fingerprintrecord.FieldAPIKeyName] = struct{}{}
+}
+
+// APIKeyNameCleared returns if the "api_key_name" field was cleared in this mutation.
+func (m *FingerprintRecordMutation) APIKeyNameCleared() bool {
+	_, ok := m.clearedFields[fingerprintrecord.FieldAPIKeyName]
+	return ok
+}
+
+// ResetAPIKeyName resets all changes to the "api_key_name" field.
+func (m *FingerprintRecordMutation) ResetAPIKeyName() {
+	m.api_key_name = nil
+	delete(m.clearedFields, fingerprintrecord.FieldAPIKeyName)
+}
+
+// SetModel sets the "model" field.
+func (m *FingerprintRecordMutation) SetModel(s string) {
+	m.model = &s
+}
+
+// Model returns the value of the "model" field in the mutation.
+func (m *FingerprintRecordMutation) Model() (r string, exists bool) {
+	v := m.model
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldModel returns the old "model" field's value of the FingerprintRecord entity.
+// If the FingerprintRecord object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *FingerprintRecordMutation) OldModel(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldModel is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldModel requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldModel: %w", err)
+	}
+	return oldValue.Model, nil
+}
+
+// ResetModel resets all changes to the "model" field.
+func (m *FingerprintRecordMutation) ResetModel() {
+	m.model = nil
+}
+
+// SetKind sets the "kind" field.
+func (m *FingerprintRecordMutation) SetKind(s string) {
+	m.kind = &s
+}
+
+// Kind returns the value of the "kind" field in the mutation.
+func (m *FingerprintRecordMutation) Kind() (r string, exists bool) {
+	v := m.kind
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldKind returns the old "kind" field's value of the FingerprintRecord entity.
+// If the FingerprintRecord object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *FingerprintRecordMutation) OldKind(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldKind is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldKind requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldKind: %w", err)
+	}
+	return oldValue.Kind, nil
+}
+
+// ResetKind resets all changes to the "kind" field.
+func (m *FingerprintRecordMutation) ResetKind() {
+	m.kind = nil
+}
+
+// SetPrediction sets the "prediction" field.
+func (m *FingerprintRecordMutation) SetPrediction(s string) {
+	m.prediction = &s
+}
+
+// Prediction returns the value of the "prediction" field in the mutation.
+func (m *FingerprintRecordMutation) Prediction() (r string, exists bool) {
+	v := m.prediction
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldPrediction returns the old "prediction" field's value of the FingerprintRecord entity.
+// If the FingerprintRecord object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *FingerprintRecordMutation) OldPrediction(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldPrediction is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldPrediction requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldPrediction: %w", err)
+	}
+	return oldValue.Prediction, nil
+}
+
+// ClearPrediction clears the value of the "prediction" field.
+func (m *FingerprintRecordMutation) ClearPrediction() {
+	m.prediction = nil
+	m.clearedFields[fingerprintrecord.FieldPrediction] = struct{}{}
+}
+
+// PredictionCleared returns if the "prediction" field was cleared in this mutation.
+func (m *FingerprintRecordMutation) PredictionCleared() bool {
+	_, ok := m.clearedFields[fingerprintrecord.FieldPrediction]
+	return ok
+}
+
+// ResetPrediction resets all changes to the "prediction" field.
+func (m *FingerprintRecordMutation) ResetPrediction() {
+	m.prediction = nil
+	delete(m.clearedFields, fingerprintrecord.FieldPrediction)
+}
+
+// SetPredictionName sets the "prediction_name" field.
+func (m *FingerprintRecordMutation) SetPredictionName(s string) {
+	m.prediction_name = &s
+}
+
+// PredictionName returns the value of the "prediction_name" field in the mutation.
+func (m *FingerprintRecordMutation) PredictionName() (r string, exists bool) {
+	v := m.prediction_name
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldPredictionName returns the old "prediction_name" field's value of the FingerprintRecord entity.
+// If the FingerprintRecord object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *FingerprintRecordMutation) OldPredictionName(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldPredictionName is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldPredictionName requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldPredictionName: %w", err)
+	}
+	return oldValue.PredictionName, nil
+}
+
+// ClearPredictionName clears the value of the "prediction_name" field.
+func (m *FingerprintRecordMutation) ClearPredictionName() {
+	m.prediction_name = nil
+	m.clearedFields[fingerprintrecord.FieldPredictionName] = struct{}{}
+}
+
+// PredictionNameCleared returns if the "prediction_name" field was cleared in this mutation.
+func (m *FingerprintRecordMutation) PredictionNameCleared() bool {
+	_, ok := m.clearedFields[fingerprintrecord.FieldPredictionName]
+	return ok
+}
+
+// ResetPredictionName resets all changes to the "prediction_name" field.
+func (m *FingerprintRecordMutation) ResetPredictionName() {
+	m.prediction_name = nil
+	delete(m.clearedFields, fingerprintrecord.FieldPredictionName)
+}
+
+// SetFamilyPrediction sets the "family_prediction" field.
+func (m *FingerprintRecordMutation) SetFamilyPrediction(s string) {
+	m.family_prediction = &s
+}
+
+// FamilyPrediction returns the value of the "family_prediction" field in the mutation.
+func (m *FingerprintRecordMutation) FamilyPrediction() (r string, exists bool) {
+	v := m.family_prediction
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldFamilyPrediction returns the old "family_prediction" field's value of the FingerprintRecord entity.
+// If the FingerprintRecord object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *FingerprintRecordMutation) OldFamilyPrediction(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldFamilyPrediction is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldFamilyPrediction requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldFamilyPrediction: %w", err)
+	}
+	return oldValue.FamilyPrediction, nil
+}
+
+// ClearFamilyPrediction clears the value of the "family_prediction" field.
+func (m *FingerprintRecordMutation) ClearFamilyPrediction() {
+	m.family_prediction = nil
+	m.clearedFields[fingerprintrecord.FieldFamilyPrediction] = struct{}{}
+}
+
+// FamilyPredictionCleared returns if the "family_prediction" field was cleared in this mutation.
+func (m *FingerprintRecordMutation) FamilyPredictionCleared() bool {
+	_, ok := m.clearedFields[fingerprintrecord.FieldFamilyPrediction]
+	return ok
+}
+
+// ResetFamilyPrediction resets all changes to the "family_prediction" field.
+func (m *FingerprintRecordMutation) ResetFamilyPrediction() {
+	m.family_prediction = nil
+	delete(m.clearedFields, fingerprintrecord.FieldFamilyPrediction)
+}
+
+// SetDecision sets the "decision" field.
+func (m *FingerprintRecordMutation) SetDecision(s string) {
+	m.decision = &s
+}
+
+// Decision returns the value of the "decision" field in the mutation.
+func (m *FingerprintRecordMutation) Decision() (r string, exists bool) {
+	v := m.decision
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDecision returns the old "decision" field's value of the FingerprintRecord entity.
+// If the FingerprintRecord object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *FingerprintRecordMutation) OldDecision(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDecision is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDecision requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDecision: %w", err)
+	}
+	return oldValue.Decision, nil
+}
+
+// ResetDecision resets all changes to the "decision" field.
+func (m *FingerprintRecordMutation) ResetDecision() {
+	m.decision = nil
+}
+
+// SetProbability sets the "probability" field.
+func (m *FingerprintRecordMutation) SetProbability(f float64) {
+	m.probability = &f
+	m.addprobability = nil
+}
+
+// Probability returns the value of the "probability" field in the mutation.
+func (m *FingerprintRecordMutation) Probability() (r float64, exists bool) {
+	v := m.probability
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldProbability returns the old "probability" field's value of the FingerprintRecord entity.
+// If the FingerprintRecord object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *FingerprintRecordMutation) OldProbability(ctx context.Context) (v *float64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldProbability is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldProbability requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldProbability: %w", err)
+	}
+	return oldValue.Probability, nil
+}
+
+// AddProbability adds f to the "probability" field.
+func (m *FingerprintRecordMutation) AddProbability(f float64) {
+	if m.addprobability != nil {
+		*m.addprobability += f
+	} else {
+		m.addprobability = &f
+	}
+}
+
+// AddedProbability returns the value that was added to the "probability" field in this mutation.
+func (m *FingerprintRecordMutation) AddedProbability() (r float64, exists bool) {
+	v := m.addprobability
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearProbability clears the value of the "probability" field.
+func (m *FingerprintRecordMutation) ClearProbability() {
+	m.probability = nil
+	m.addprobability = nil
+	m.clearedFields[fingerprintrecord.FieldProbability] = struct{}{}
+}
+
+// ProbabilityCleared returns if the "probability" field was cleared in this mutation.
+func (m *FingerprintRecordMutation) ProbabilityCleared() bool {
+	_, ok := m.clearedFields[fingerprintrecord.FieldProbability]
+	return ok
+}
+
+// ResetProbability resets all changes to the "probability" field.
+func (m *FingerprintRecordMutation) ResetProbability() {
+	m.probability = nil
+	m.addprobability = nil
+	delete(m.clearedFields, fingerprintrecord.FieldProbability)
+}
+
+// SetUsedOutputs sets the "used_outputs" field.
+func (m *FingerprintRecordMutation) SetUsedOutputs(i int) {
+	m.used_outputs = &i
+	m.addused_outputs = nil
+}
+
+// UsedOutputs returns the value of the "used_outputs" field in the mutation.
+func (m *FingerprintRecordMutation) UsedOutputs() (r int, exists bool) {
+	v := m.used_outputs
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUsedOutputs returns the old "used_outputs" field's value of the FingerprintRecord entity.
+// If the FingerprintRecord object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *FingerprintRecordMutation) OldUsedOutputs(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUsedOutputs is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUsedOutputs requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUsedOutputs: %w", err)
+	}
+	return oldValue.UsedOutputs, nil
+}
+
+// AddUsedOutputs adds i to the "used_outputs" field.
+func (m *FingerprintRecordMutation) AddUsedOutputs(i int) {
+	if m.addused_outputs != nil {
+		*m.addused_outputs += i
+	} else {
+		m.addused_outputs = &i
+	}
+}
+
+// AddedUsedOutputs returns the value that was added to the "used_outputs" field in this mutation.
+func (m *FingerprintRecordMutation) AddedUsedOutputs() (r int, exists bool) {
+	v := m.addused_outputs
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetUsedOutputs resets all changes to the "used_outputs" field.
+func (m *FingerprintRecordMutation) ResetUsedOutputs() {
+	m.used_outputs = nil
+	m.addused_outputs = nil
+}
+
+// SetTotalOutputs sets the "total_outputs" field.
+func (m *FingerprintRecordMutation) SetTotalOutputs(i int) {
+	m.total_outputs = &i
+	m.addtotal_outputs = nil
+}
+
+// TotalOutputs returns the value of the "total_outputs" field in the mutation.
+func (m *FingerprintRecordMutation) TotalOutputs() (r int, exists bool) {
+	v := m.total_outputs
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldTotalOutputs returns the old "total_outputs" field's value of the FingerprintRecord entity.
+// If the FingerprintRecord object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *FingerprintRecordMutation) OldTotalOutputs(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldTotalOutputs is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldTotalOutputs requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldTotalOutputs: %w", err)
+	}
+	return oldValue.TotalOutputs, nil
+}
+
+// AddTotalOutputs adds i to the "total_outputs" field.
+func (m *FingerprintRecordMutation) AddTotalOutputs(i int) {
+	if m.addtotal_outputs != nil {
+		*m.addtotal_outputs += i
+	} else {
+		m.addtotal_outputs = &i
+	}
+}
+
+// AddedTotalOutputs returns the value that was added to the "total_outputs" field in this mutation.
+func (m *FingerprintRecordMutation) AddedTotalOutputs() (r int, exists bool) {
+	v := m.addtotal_outputs
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetTotalOutputs resets all changes to the "total_outputs" field.
+func (m *FingerprintRecordMutation) ResetTotalOutputs() {
+	m.total_outputs = nil
+	m.addtotal_outputs = nil
+}
+
+// SetResult sets the "result" field.
+func (m *FingerprintRecordMutation) SetResult(value map[string]interface{}) {
+	m.result = &value
+}
+
+// Result returns the value of the "result" field in the mutation.
+func (m *FingerprintRecordMutation) Result() (r map[string]interface{}, exists bool) {
+	v := m.result
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldResult returns the old "result" field's value of the FingerprintRecord entity.
+// If the FingerprintRecord object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *FingerprintRecordMutation) OldResult(ctx context.Context) (v map[string]interface{}, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldResult is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldResult requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldResult: %w", err)
+	}
+	return oldValue.Result, nil
+}
+
+// ClearResult clears the value of the "result" field.
+func (m *FingerprintRecordMutation) ClearResult() {
+	m.result = nil
+	m.clearedFields[fingerprintrecord.FieldResult] = struct{}{}
+}
+
+// ResultCleared returns if the "result" field was cleared in this mutation.
+func (m *FingerprintRecordMutation) ResultCleared() bool {
+	_, ok := m.clearedFields[fingerprintrecord.FieldResult]
+	return ok
+}
+
+// ResetResult resets all changes to the "result" field.
+func (m *FingerprintRecordMutation) ResetResult() {
+	m.result = nil
+	delete(m.clearedFields, fingerprintrecord.FieldResult)
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *FingerprintRecordMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *FingerprintRecordMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the FingerprintRecord entity.
+// If the FingerprintRecord object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *FingerprintRecordMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *FingerprintRecordMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// Where appends a list predicates to the FingerprintRecordMutation builder.
+func (m *FingerprintRecordMutation) Where(ps ...predicate.FingerprintRecord) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the FingerprintRecordMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *FingerprintRecordMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.FingerprintRecord, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *FingerprintRecordMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *FingerprintRecordMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (FingerprintRecord).
+func (m *FingerprintRecordMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *FingerprintRecordMutation) Fields() []string {
+	fields := make([]string, 0, 14)
+	if m.user_id != nil {
+		fields = append(fields, fingerprintrecord.FieldUserID)
+	}
+	if m.api_key_id != nil {
+		fields = append(fields, fingerprintrecord.FieldAPIKeyID)
+	}
+	if m.api_key_name != nil {
+		fields = append(fields, fingerprintrecord.FieldAPIKeyName)
+	}
+	if m.model != nil {
+		fields = append(fields, fingerprintrecord.FieldModel)
+	}
+	if m.kind != nil {
+		fields = append(fields, fingerprintrecord.FieldKind)
+	}
+	if m.prediction != nil {
+		fields = append(fields, fingerprintrecord.FieldPrediction)
+	}
+	if m.prediction_name != nil {
+		fields = append(fields, fingerprintrecord.FieldPredictionName)
+	}
+	if m.family_prediction != nil {
+		fields = append(fields, fingerprintrecord.FieldFamilyPrediction)
+	}
+	if m.decision != nil {
+		fields = append(fields, fingerprintrecord.FieldDecision)
+	}
+	if m.probability != nil {
+		fields = append(fields, fingerprintrecord.FieldProbability)
+	}
+	if m.used_outputs != nil {
+		fields = append(fields, fingerprintrecord.FieldUsedOutputs)
+	}
+	if m.total_outputs != nil {
+		fields = append(fields, fingerprintrecord.FieldTotalOutputs)
+	}
+	if m.result != nil {
+		fields = append(fields, fingerprintrecord.FieldResult)
+	}
+	if m.created_at != nil {
+		fields = append(fields, fingerprintrecord.FieldCreatedAt)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *FingerprintRecordMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case fingerprintrecord.FieldUserID:
+		return m.UserID()
+	case fingerprintrecord.FieldAPIKeyID:
+		return m.APIKeyID()
+	case fingerprintrecord.FieldAPIKeyName:
+		return m.APIKeyName()
+	case fingerprintrecord.FieldModel:
+		return m.Model()
+	case fingerprintrecord.FieldKind:
+		return m.Kind()
+	case fingerprintrecord.FieldPrediction:
+		return m.Prediction()
+	case fingerprintrecord.FieldPredictionName:
+		return m.PredictionName()
+	case fingerprintrecord.FieldFamilyPrediction:
+		return m.FamilyPrediction()
+	case fingerprintrecord.FieldDecision:
+		return m.Decision()
+	case fingerprintrecord.FieldProbability:
+		return m.Probability()
+	case fingerprintrecord.FieldUsedOutputs:
+		return m.UsedOutputs()
+	case fingerprintrecord.FieldTotalOutputs:
+		return m.TotalOutputs()
+	case fingerprintrecord.FieldResult:
+		return m.Result()
+	case fingerprintrecord.FieldCreatedAt:
+		return m.CreatedAt()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *FingerprintRecordMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case fingerprintrecord.FieldUserID:
+		return m.OldUserID(ctx)
+	case fingerprintrecord.FieldAPIKeyID:
+		return m.OldAPIKeyID(ctx)
+	case fingerprintrecord.FieldAPIKeyName:
+		return m.OldAPIKeyName(ctx)
+	case fingerprintrecord.FieldModel:
+		return m.OldModel(ctx)
+	case fingerprintrecord.FieldKind:
+		return m.OldKind(ctx)
+	case fingerprintrecord.FieldPrediction:
+		return m.OldPrediction(ctx)
+	case fingerprintrecord.FieldPredictionName:
+		return m.OldPredictionName(ctx)
+	case fingerprintrecord.FieldFamilyPrediction:
+		return m.OldFamilyPrediction(ctx)
+	case fingerprintrecord.FieldDecision:
+		return m.OldDecision(ctx)
+	case fingerprintrecord.FieldProbability:
+		return m.OldProbability(ctx)
+	case fingerprintrecord.FieldUsedOutputs:
+		return m.OldUsedOutputs(ctx)
+	case fingerprintrecord.FieldTotalOutputs:
+		return m.OldTotalOutputs(ctx)
+	case fingerprintrecord.FieldResult:
+		return m.OldResult(ctx)
+	case fingerprintrecord.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	}
+	return nil, fmt.Errorf("unknown FingerprintRecord field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *FingerprintRecordMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case fingerprintrecord.FieldUserID:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUserID(v)
+		return nil
+	case fingerprintrecord.FieldAPIKeyID:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAPIKeyID(v)
+		return nil
+	case fingerprintrecord.FieldAPIKeyName:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAPIKeyName(v)
+		return nil
+	case fingerprintrecord.FieldModel:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetModel(v)
+		return nil
+	case fingerprintrecord.FieldKind:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetKind(v)
+		return nil
+	case fingerprintrecord.FieldPrediction:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetPrediction(v)
+		return nil
+	case fingerprintrecord.FieldPredictionName:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetPredictionName(v)
+		return nil
+	case fingerprintrecord.FieldFamilyPrediction:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetFamilyPrediction(v)
+		return nil
+	case fingerprintrecord.FieldDecision:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDecision(v)
+		return nil
+	case fingerprintrecord.FieldProbability:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetProbability(v)
+		return nil
+	case fingerprintrecord.FieldUsedOutputs:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUsedOutputs(v)
+		return nil
+	case fingerprintrecord.FieldTotalOutputs:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetTotalOutputs(v)
+		return nil
+	case fingerprintrecord.FieldResult:
+		v, ok := value.(map[string]interface{})
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetResult(v)
+		return nil
+	case fingerprintrecord.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	}
+	return fmt.Errorf("unknown FingerprintRecord field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *FingerprintRecordMutation) AddedFields() []string {
+	var fields []string
+	if m.adduser_id != nil {
+		fields = append(fields, fingerprintrecord.FieldUserID)
+	}
+	if m.addapi_key_id != nil {
+		fields = append(fields, fingerprintrecord.FieldAPIKeyID)
+	}
+	if m.addprobability != nil {
+		fields = append(fields, fingerprintrecord.FieldProbability)
+	}
+	if m.addused_outputs != nil {
+		fields = append(fields, fingerprintrecord.FieldUsedOutputs)
+	}
+	if m.addtotal_outputs != nil {
+		fields = append(fields, fingerprintrecord.FieldTotalOutputs)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *FingerprintRecordMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case fingerprintrecord.FieldUserID:
+		return m.AddedUserID()
+	case fingerprintrecord.FieldAPIKeyID:
+		return m.AddedAPIKeyID()
+	case fingerprintrecord.FieldProbability:
+		return m.AddedProbability()
+	case fingerprintrecord.FieldUsedOutputs:
+		return m.AddedUsedOutputs()
+	case fingerprintrecord.FieldTotalOutputs:
+		return m.AddedTotalOutputs()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *FingerprintRecordMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case fingerprintrecord.FieldUserID:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddUserID(v)
+		return nil
+	case fingerprintrecord.FieldAPIKeyID:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddAPIKeyID(v)
+		return nil
+	case fingerprintrecord.FieldProbability:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddProbability(v)
+		return nil
+	case fingerprintrecord.FieldUsedOutputs:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddUsedOutputs(v)
+		return nil
+	case fingerprintrecord.FieldTotalOutputs:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddTotalOutputs(v)
+		return nil
+	}
+	return fmt.Errorf("unknown FingerprintRecord numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *FingerprintRecordMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(fingerprintrecord.FieldAPIKeyID) {
+		fields = append(fields, fingerprintrecord.FieldAPIKeyID)
+	}
+	if m.FieldCleared(fingerprintrecord.FieldAPIKeyName) {
+		fields = append(fields, fingerprintrecord.FieldAPIKeyName)
+	}
+	if m.FieldCleared(fingerprintrecord.FieldPrediction) {
+		fields = append(fields, fingerprintrecord.FieldPrediction)
+	}
+	if m.FieldCleared(fingerprintrecord.FieldPredictionName) {
+		fields = append(fields, fingerprintrecord.FieldPredictionName)
+	}
+	if m.FieldCleared(fingerprintrecord.FieldFamilyPrediction) {
+		fields = append(fields, fingerprintrecord.FieldFamilyPrediction)
+	}
+	if m.FieldCleared(fingerprintrecord.FieldProbability) {
+		fields = append(fields, fingerprintrecord.FieldProbability)
+	}
+	if m.FieldCleared(fingerprintrecord.FieldResult) {
+		fields = append(fields, fingerprintrecord.FieldResult)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *FingerprintRecordMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *FingerprintRecordMutation) ClearField(name string) error {
+	switch name {
+	case fingerprintrecord.FieldAPIKeyID:
+		m.ClearAPIKeyID()
+		return nil
+	case fingerprintrecord.FieldAPIKeyName:
+		m.ClearAPIKeyName()
+		return nil
+	case fingerprintrecord.FieldPrediction:
+		m.ClearPrediction()
+		return nil
+	case fingerprintrecord.FieldPredictionName:
+		m.ClearPredictionName()
+		return nil
+	case fingerprintrecord.FieldFamilyPrediction:
+		m.ClearFamilyPrediction()
+		return nil
+	case fingerprintrecord.FieldProbability:
+		m.ClearProbability()
+		return nil
+	case fingerprintrecord.FieldResult:
+		m.ClearResult()
+		return nil
+	}
+	return fmt.Errorf("unknown FingerprintRecord nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *FingerprintRecordMutation) ResetField(name string) error {
+	switch name {
+	case fingerprintrecord.FieldUserID:
+		m.ResetUserID()
+		return nil
+	case fingerprintrecord.FieldAPIKeyID:
+		m.ResetAPIKeyID()
+		return nil
+	case fingerprintrecord.FieldAPIKeyName:
+		m.ResetAPIKeyName()
+		return nil
+	case fingerprintrecord.FieldModel:
+		m.ResetModel()
+		return nil
+	case fingerprintrecord.FieldKind:
+		m.ResetKind()
+		return nil
+	case fingerprintrecord.FieldPrediction:
+		m.ResetPrediction()
+		return nil
+	case fingerprintrecord.FieldPredictionName:
+		m.ResetPredictionName()
+		return nil
+	case fingerprintrecord.FieldFamilyPrediction:
+		m.ResetFamilyPrediction()
+		return nil
+	case fingerprintrecord.FieldDecision:
+		m.ResetDecision()
+		return nil
+	case fingerprintrecord.FieldProbability:
+		m.ResetProbability()
+		return nil
+	case fingerprintrecord.FieldUsedOutputs:
+		m.ResetUsedOutputs()
+		return nil
+	case fingerprintrecord.FieldTotalOutputs:
+		m.ResetTotalOutputs()
+		return nil
+	case fingerprintrecord.FieldResult:
+		m.ResetResult()
+		return nil
+	case fingerprintrecord.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	}
+	return fmt.Errorf("unknown FingerprintRecord field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *FingerprintRecordMutation) AddedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *FingerprintRecordMutation) AddedIDs(name string) []ent.Value {
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *FingerprintRecordMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *FingerprintRecordMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *FingerprintRecordMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *FingerprintRecordMutation) EdgeCleared(name string) bool {
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *FingerprintRecordMutation) ClearEdge(name string) error {
+	return fmt.Errorf("unknown FingerprintRecord unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *FingerprintRecordMutation) ResetEdge(name string) error {
+	return fmt.Errorf("unknown FingerprintRecord edge %s", name)
 }
 
 // GroupMutation represents an operation that mutates the Group nodes in the graph.

@@ -580,6 +580,21 @@ const UpstreamIcon = {
   render: () => h(Icon, { name: 'cloud' })
 }
 
+const FingerprintIcon = {
+  render: () =>
+    h(
+      'svg',
+      { fill: 'none', viewBox: '0 0 24 24', stroke: 'currentColor', 'stroke-width': '1.5' },
+      [
+        h('path', {
+          'stroke-linecap': 'round',
+          'stroke-linejoin': 'round',
+          d: 'M7.864 4.243a7.5 7.5 0 019.136 7.257 7.5 7.5 0 01-6.75 7.458M6 12a6 6 0 1112 0c0 1.657-.253 3.245-.722 4.743M9.5 21c1.232 0 2.384-.27 3.427-.75M9 12a3 3 0 106 0c0 4.418-1.34 8.548-3.654 11.953M9.75 21c0 1.242-.34 2.405-.937 3.4'
+        })
+      ]
+    )
+}
+
 const MCPIcon = {
   render: () => h(Icon, { name: 'mcp' })
 }
@@ -856,6 +871,7 @@ function buildSelfNavItems(withDashboard: boolean): NavItem[] {
     { path: '/available-channels', label: t('nav.availableChannels'), icon: ChannelIcon, hideInSimpleMode: true, featureFlag: flagAvailableChannels },
     { path: '/monitor', label: t('nav.channelStatus'), icon: SignalIcon, featureFlag: flagChannelMonitor },
     { path: '/model-plaza', label: t('nav.modelPlaza'), icon: ModelPlazaIcon, featureFlag: flagModelPlaza },
+    { path: '/fingerprint', label: t('nav.fingerprint'), icon: FingerprintIcon, hideInSimpleMode: true },
     { path: '/subscriptions', label: t('nav.mySubscriptions'), icon: CreditCardIcon, hideInSimpleMode: true, featureFlag: flagSubscription },
     { path: '/purchase', label: purchaseNavLabel.value, icon: RechargeSubscriptionIcon, hideInSimpleMode: true, featureFlag: flagPayment },
     { path: '/orders', label: t('nav.myOrders'), icon: OrderListIcon, hideInSimpleMode: true, featureFlag: flagPayment },
