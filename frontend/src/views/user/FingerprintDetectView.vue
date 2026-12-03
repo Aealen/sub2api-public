@@ -1535,6 +1535,26 @@ function drawingPreviewHtml(r: FingerprintRecord): string {
   return typeof html === 'string' ? html : ''
 }
 
+// cspNonce 读取当前页面的 CSP nonce。
+//
+// 站点 CSP 用 nonce 白名单（script-src 'self' 'nonce-xxx' ...），srcdoc iframe
+// 继承父文档 CSP，模型产出的内联 <script> 默认会被拦截——表现为画面能渲染但
+// 动画静止。把父页面 nonce 注入 iframe 内脚本即可放行；iframe 带 sandbox
+// （allow-scripts 但无 allow-same-origin），脚本无法访问父页面 DOM/cookie，
+// 安全边界不变。
+function cspNonce(): string {
+  const el = document.querySelector('script[nonce]') as HTMLScriptElement | null
+  // nonce 属性在 DOM 里被浏览器隐藏，只能通过 .nonce property 读取
+  return el?.nonce || ''
+}
+
+// withScriptNonce 给 HTML 中所有内联 <script> 注入当前页面 nonce。
+function withScriptNonce(html: string): string {
+  const nonce = cspNonce()
+  if (!nonce) return html
+  return html.replace(/<script(?![^>]*\bnonce=)/gi, `<script nonce="${nonce}"`)
+}
+
 // drawingFitHtml 注入自适应样式，把模型生成的 HTML 适配到 iframe 尺寸。
 //
 // 各模型产出的画图 HTML 布局写法差异极大（grid + min-height:100vh、
@@ -1555,8 +1575,9 @@ function drawingFitHtml(html: string): string {
     'svg,canvas,img{display:block!important;width:100%!important;height:100%!important;' +
     'max-width:100%!important;max-height:100%!important;object-fit:contain!important;}' +
     '</style>'
-  if (html.toLowerCase().includes('</head>')) return html.replace(/<\/head>/i, style + '</head>')
-  return style + html
+  const source = withScriptNonce(html)
+  if (source.toLowerCase().includes('</head>')) return source.replace(/<\/head>/i, style + '</head>')
+  return style + source
 }
 
 // drawingThumbHtml 缩略图专用（同 drawingFitHtml，保留函数名供模板调用）。
