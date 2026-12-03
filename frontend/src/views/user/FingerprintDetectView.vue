@@ -1019,11 +1019,14 @@ const neonColors = ['#f5f5f5', '#d4d4d4', '#a3a3a3', '#737373', '#e5e5e5']
 const PREFERRED_DEFAULT_MODEL = 'gpt-6.1-sol'
 
 // 画图检测提示词：鹈鹕骑自行车（含 2D 动画），要求仅输出自包含 HTML
-const DRAWING_PROMPT = `Create a single self-contained HTML file that draws a pelican riding a bicycle using inline SVG, with a simple 2D animation (the wheels spin and the legs pedal).
-Requirements:
-- Output ONLY the complete HTML code. Do not wrap it in markdown code fences and do not add explanations.
-- Center the SVG on a white background and make it fully visible.
-- Keep it self-contained: no external images, fonts, or scripts.`
+const DRAWING_PROMPT = `请创建一个完整、独立运行的HTML文件，使用SVG绘制一只正在骑自行车的鹈鹕，并制作成二维动画。
+要求鹈鹕和自行车都能清晰辨认，车轮持续转动，鹈鹕的双腿能够自然地踩动踏板，身体、车轮、踏板之间的运动关系合理协调。
+所有代码都包含在同一个HTML文件中，不依赖外部图片或动画素材，打开浏览器即可直接查看动画效果。
+输出要求：
+- 只输出完整的 HTML 代码，不要用 Markdown 代码围栏包裹，不要附加任何解释说明。
+- 鹈鹕需画出明显的翅膀并向前伸扶住车把，双脚踩在踏板上，喙与喉囊清晰可辨。
+- 页面背景为白色，图形居中并完整可见。
+- 不引用任何外部图片、字体、脚本或其他资源。`
 
 // ---------- 状态 ----------
 type Phase = 'idle' | 'running' | 'analyzing' | 'done'
