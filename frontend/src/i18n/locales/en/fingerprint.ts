@@ -7,6 +7,7 @@ export default {
     tabOverview: 'All Records',
     overviewEmpty: 'No detection records yet',
     overviewCount: '{count} detections',
+    overviewStatHint: 'Successes / total: fingerprint counts model matches, drawing counts successful renders',
     legendGood: 'Match',
     legendWarn: 'Warn',
     legendBad: 'Mismatch',

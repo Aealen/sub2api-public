@@ -7,6 +7,7 @@ export default {
     tabOverview: '全站记录',
     overviewEmpty: '暂无全站检测记录',
     overviewCount: '{count} 次检测',
+    overviewStatHint: '成功次数 / 总次数：指纹按模型匹配计成功，画图按生成成功计成功',
     legendGood: '一致',
     legendWarn: '警告',
     legendBad: '不一致',

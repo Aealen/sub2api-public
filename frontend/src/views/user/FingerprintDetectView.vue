@@ -591,9 +591,36 @@
             <div class="flex items-center gap-2">
               <h3 class="text-sm font-semibold text-gray-900 dark:text-gray-100">{{ g.group_name }}</h3>
               <span
-                class="rounded-full bg-gray-100 px-2 py-0.5 text-xs text-gray-500 dark:bg-gray-800 dark:text-gray-400"
+                v-if="overviewStats(g.records, 'fingerprint').total"
+                class="inline-flex items-center gap-1 rounded-full bg-gray-100 px-2 py-0.5 text-xs dark:bg-gray-800"
+                :title="t('fingerprint.overviewStatHint')"
               >
-                {{ t('fingerprint.overviewCount', { count: g.records.length }) }}
+                <span class="text-gray-500 dark:text-gray-400">{{ t('fingerprint.recordsKindFingerprint') }}</span>
+                <b
+                  :class="
+                    overviewStats(g.records, 'fingerprint').ok === overviewStats(g.records, 'fingerprint').total
+                      ? 'text-emerald-500'
+                      : overviewStats(g.records, 'fingerprint').ok > 0
+                        ? 'text-amber-500'
+                        : 'text-rose-500'
+                  "
+                >{{ overviewStats(g.records, 'fingerprint').ok }}/{{ overviewStats(g.records, 'fingerprint').total }}</b>
+              </span>
+              <span
+                v-if="overviewStats(g.records, 'drawing').total"
+                class="inline-flex items-center gap-1 rounded-full bg-gray-100 px-2 py-0.5 text-xs dark:bg-gray-800"
+                :title="t('fingerprint.overviewStatHint')"
+              >
+                <span class="text-gray-500 dark:text-gray-400">{{ t('fingerprint.recordsKindDrawing') }}</span>
+                <b
+                  :class="
+                    overviewStats(g.records, 'drawing').ok === overviewStats(g.records, 'drawing').total
+                      ? 'text-emerald-500'
+                      : overviewStats(g.records, 'drawing').ok > 0
+                        ? 'text-amber-500'
+                        : 'text-rose-500'
+                  "
+                >{{ overviewStats(g.records, 'drawing').ok }}/{{ overviewStats(g.records, 'drawing').total }}</b>
               </span>
             </div>
             <div class="flex items-center gap-3 text-[11px] text-gray-400 dark:text-gray-500">
@@ -1326,6 +1353,18 @@ function overviewTopResults(r: FingerprintRecord, n = 3): Array<{ model: string;
   const results = r.result?.results
   if (!Array.isArray(results)) return []
   return results.slice(0, n)
+}
+
+// overviewStats 按类型统计成功率：指纹按模型匹配（一致/部分匹配）计成功，
+// 画图按生成成功（decision=done）计成功。
+function overviewStats(records: FingerprintRecord[], kind: 'fingerprint' | 'drawing'): { ok: number; total: number } {
+  const list = records.filter((r) => (kind === 'drawing' ? r.kind === 'drawing' : r.kind !== 'drawing'))
+  const ok = list.filter((r) => {
+    if (kind === 'drawing') return r.decision === 'done'
+    const st = matchState(r)
+    return st === 'exact' || st === 'partial'
+  }).length
+  return { ok, total: list.length }
 }
 
 // scoreBarWidth 候选相似度条宽度（相对最高分百分比，最小 4% 保可见）。
