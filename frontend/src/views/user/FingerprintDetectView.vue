@@ -179,6 +179,7 @@
                   :glow="1.1"
                   :speed="0.22"
                   :brightness="1.15"
+                  :aberration="0"
                   :mouse-interaction="false"
                   :burst-on-click="false"
                   :dpr="1.5"
@@ -365,8 +366,8 @@ import {
 
 const { t } = useI18n()
 
-// NeonGlyphs 霓虹字符配色（aowu 紫系 + 青粉点缀，取样中动态底）
-const neonColors = ['#a78bfa', '#c084fc', '#f0abfc', '#818cf8', '#22d3ee']
+// NeonGlyphs 霓虹字符配色（黑白灰系，与回复正文的素色基调一致）
+const neonColors = ['#f5f5f5', '#d4d4d4', '#a3a3a3', '#737373', '#e5e5e5']
 
 // ---------- 状态 ----------
 type Phase = 'idle' | 'running' | 'analyzing' | 'done'
@@ -700,10 +701,10 @@ function reset(): void {
   background-position: 0 0, 4px 4px;
 }
 
-/* 取样中文字：轻微霓虹光晕，压住流动字符底 */
+/* 取样中文字：白色光晕，压住流动字符底 */
 .neon-loading-text {
   text-shadow:
-    0 0 8px rgba(167, 139, 250, 0.9),
-    0 0 20px rgba(192, 132, 252, 0.55);
+    0 0 8px rgba(255, 255, 255, 0.9),
+    0 0 20px rgba(229, 231, 235, 0.55);
 }
 </style>
