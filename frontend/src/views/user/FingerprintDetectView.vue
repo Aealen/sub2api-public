@@ -137,8 +137,23 @@
           >
             {{ t('fingerprint.start') }}
           </button>
-          <button v-else class="btn btn-secondary btn-sm" data-test="fingerprint-stop" @click="stopDetection">
+          <!-- 停止按钮仅在检测进行中（running/analyzing）显示；
+               完成（done）后改为「重新检测」，避免残留误导性状态 -->
+          <button
+            v-else-if="phase === 'running' || phase === 'analyzing'"
+            class="btn btn-secondary btn-sm"
+            data-test="fingerprint-stop"
+            @click="stopDetection"
+          >
             {{ t('fingerprint.stop') }}
+          </button>
+          <button
+            v-else
+            class="btn btn-secondary btn-sm"
+            data-test="fingerprint-restart"
+            @click="reset"
+          >
+            {{ t('fingerprint.retry') }}
           </button>
           <span v-if="phase === 'running' || phase === 'analyzing'" class="text-sm text-gray-500 dark:text-gray-400">
             {{ phase === 'analyzing' ? t('fingerprint.analyzing') : t('fingerprint.running') }}
@@ -553,7 +568,7 @@
           <div class="overflow-hidden rounded-md border border-gray-200 bg-white dark:border-gray-700">
             <iframe
               class="h-96 w-full"
-              :srcdoc="drawingHtml"
+              :srcdoc="drawingFitHtml(drawingHtml)"
               sandbox="allow-scripts"
               title="drawing-result"
             />
@@ -927,7 +942,7 @@
                       <iframe
                         v-if="drawingPreviewHtml(r)"
                         class="h-72 w-full rounded border border-gray-200 bg-white dark:border-gray-700"
-                        :srcdoc="drawingPreviewHtml(r)"
+                        :srcdoc="drawingFitHtml(drawingPreviewHtml(r))"
                         sandbox="allow-scripts"
                         title="drawing-preview-large"
                       />
@@ -1508,15 +1523,33 @@ function drawingPreviewHtml(r: FingerprintRecord): string {
   return typeof html === 'string' ? html : ''
 }
 
-// drawingThumbHtml 列表缩略图专用：注入样式让 SVG 自适应 iframe 尺寸
-function drawingThumbHtml(r: FingerprintRecord): string {
-  const html = drawingPreviewHtml(r)
+// drawingFitHtml 注入自适应样式，把模型生成的 HTML 适配到 iframe 尺寸。
+//
+// 各模型产出的画图 HTML 布局写法差异极大（grid + min-height:100vh、
+// width:min(94vw,850px)、width:min(100vw,100vh*1.25) 等）。仅覆盖 svg 宽高不够：
+// body 若是 display:grid + place-items:center，svg 的 height:100% 会因百分比
+// 高度循环引用退化为 auto，按 viewBox 比例算出远超 iframe 的高度，被 overflow
+// 裁掉（缩略图里只剩局部）。
+//
+// 因此同时压掉容器的 padding / min-height / grid，让 svg 直接撑满 iframe；
+// SVG 的 preserveAspectRatio 默认等比居中，不会拉伸变形。
+function drawingFitHtml(html: string): string {
   if (!html) return ''
   const style =
-    '<style>html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#fff}' +
-    'svg{width:100%!important;height:100%!important;max-width:100%;max-height:100%}</style>'
+    '<style>' +
+    'html,body{margin:0!important;padding:0!important;width:100%!important;height:100%!important;' +
+    'min-height:0!important;max-height:100%!important;overflow:hidden!important;background:#fff!important;' +
+    'display:block!important;}' +
+    'svg,canvas,img{display:block!important;width:100%!important;height:100%!important;' +
+    'max-width:100%!important;max-height:100%!important;object-fit:contain!important;}' +
+    '</style>'
   if (html.toLowerCase().includes('</head>')) return html.replace(/<\/head>/i, style + '</head>')
   return style + html
+}
+
+// drawingThumbHtml 缩略图专用（同 drawingFitHtml，保留函数名供模板调用）。
+function drawingThumbHtml(r: FingerprintRecord): string {
+  return drawingFitHtml(drawingPreviewHtml(r))
 }
 
 // ---------- 挑战准备 ----------
