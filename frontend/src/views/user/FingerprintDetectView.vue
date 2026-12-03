@@ -7,29 +7,59 @@
         <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
           {{ t('fingerprint.description') }}
         </p>
-        <div class="mt-3 inline-flex rounded-lg bg-gray-100 p-1 dark:bg-gray-800">
+        <div
+          class="mt-3 inline-flex items-center gap-1 rounded-xl border border-gray-200 bg-gray-50/80 p-1 dark:border-gray-700/80 dark:bg-gray-800/60"
+        >
           <button
-            class="rounded-md px-3 py-1.5 text-sm font-medium transition-colors"
+            class="group flex items-center gap-1.5 rounded-lg px-4 py-1.5 text-sm font-medium transition-all duration-200"
             :class="
               mode === 'fingerprint'
-                ? 'bg-white text-gray-900 shadow-sm dark:bg-gray-700 dark:text-gray-100'
-                : 'text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200'
+                ? 'bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white shadow-md shadow-violet-500/25'
+                : 'text-gray-500 hover:bg-white hover:text-gray-700 dark:text-gray-400 dark:hover:bg-gray-700/60 dark:hover:text-gray-200'
             "
             data-test="fingerprint-tab-fingerprint"
             @click="switchMode('fingerprint')"
           >
+            <svg
+              class="h-4 w-4"
+              :class="mode === 'fingerprint' ? 'text-white' : 'text-gray-400 group-hover:text-gray-500 dark:group-hover:text-gray-300'"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              stroke-width="1.8"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M7.864 4.243a7.5 7.5 0 019.136 7.257 7.5 7.5 0 01-6.75 7.458M6 12a6 6 0 1112 0c0 1.657-.253 3.245-.722 4.743M9.5 21c1.232 0 2.384-.27 3.427-.75M9 12a3 3 0 106 0c0 4.418-1.34 8.548-3.654 11.953M9.75 21c0 1.242-.34 2.405-.937 3.4"
+              />
+            </svg>
             {{ t('fingerprint.tabFingerprint') }}
           </button>
           <button
-            class="rounded-md px-3 py-1.5 text-sm font-medium transition-colors"
+            class="group flex items-center gap-1.5 rounded-lg px-4 py-1.5 text-sm font-medium transition-all duration-200"
             :class="
               mode === 'drawing'
-                ? 'bg-white text-gray-900 shadow-sm dark:bg-gray-700 dark:text-gray-100'
-                : 'text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200'
+                ? 'bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white shadow-md shadow-violet-500/25'
+                : 'text-gray-500 hover:bg-white hover:text-gray-700 dark:text-gray-400 dark:hover:bg-gray-700/60 dark:hover:text-gray-200'
             "
             data-test="fingerprint-tab-drawing"
             @click="switchMode('drawing')"
           >
+            <svg
+              class="h-4 w-4"
+              :class="mode === 'drawing' ? 'text-white' : 'text-gray-400 group-hover:text-gray-500 dark:group-hover:text-gray-300'"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              stroke-width="1.8"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M9.53 16.122a3 3 0 00-5.78 1.128 2.25 2.25 0 01-2.4 2.245 4.5 4.5 0 008.4-2.245c0-.399-.078-.78-.22-1.128zm0 0a15.998 15.998 0 003.388-1.62m-5.043-.025a15.994 15.994 0 011.622-3.395m3.42 3.42a15.995 15.995 0 004.764-4.648l3.876-5.814a1.151 1.151 0 00-1.597-1.597L14.146 6.32a15.996 15.996 0 00-4.649 4.763m3.42 3.42a6.776 6.776 0 00-3.42-3.42"
+              />
+            </svg>
             {{ t('fingerprint.tabDrawing') }}
           </button>
         </div>
