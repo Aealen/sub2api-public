@@ -211,3 +211,77 @@ export async function callChatCompletion(
   const body = (await response.json()) as ChatCompletionResponse
   return body?.choices?.[0]?.message?.content ?? ''
 }
+
+/**
+ * 流式调用一次模型（SSE），实时把累计文本回调给调用方。
+ *
+ * 用于指纹检测样本：生成过程中即可看到数字逐段出现。上游若忽略 stream
+ * 返回普通 JSON（部分转售站），自动兜底按整体响应处理。reasoning_content
+ * 与 content 分离时只取 content（思考过程不计入）。
+ */
+export async function callChatCompletionStream(
+  apiKey: string,
+  model: string,
+  prompt: string,
+  signal: AbortSignal | undefined,
+  maxTokens: number,
+  onProgress: (accumulated: string) => void
+): Promise<string> {
+  const response = await fetch(buildGatewayUrl('/v1/chat/completions'), {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      'Content-Type': 'application/json',
+      Accept: 'text/event-stream'
+    },
+    body: JSON.stringify({
+      model,
+      messages: [{ role: 'user', content: prompt }],
+      max_tokens: maxTokens,
+      stream: true
+    }),
+    signal
+  })
+  if (!response.ok) throw await parseGatewayError(response)
+
+  const contentType = response.headers.get('content-type') || ''
+  // 上游忽略 stream 返回整段 JSON 时兜底
+  if (!response.body || contentType.includes('application/json')) {
+    const body = (await response.json()) as ChatCompletionResponse
+    const text = body?.choices?.[0]?.message?.content ?? ''
+    onProgress(text)
+    return text
+  }
+
+  const reader = response.body.getReader()
+  const decoder = new TextDecoder()
+  let buffer = ''
+  let accumulated = ''
+  for (;;) {
+    const { done, value } = await reader.read()
+    if (done) break
+    buffer += decoder.decode(value, { stream: true })
+    // 按行处理 SSE：data: {...} / data: [DONE]
+    let newlineIdx: number
+    while ((newlineIdx = buffer.indexOf('\n')) >= 0) {
+      const line = buffer.slice(0, newlineIdx).trim()
+      buffer = buffer.slice(newlineIdx + 1)
+      if (!line.startsWith('data:')) continue
+      const payload = line.slice(5).trim()
+      if (!payload || payload === '[DONE]') continue
+      let chunk: { choices?: Array<{ delta?: { content?: string | null } }>; error?: { message?: string } }
+      try {
+        chunk = JSON.parse(payload)
+      } catch {
+        continue // 心跳/非 JSON 帧跳过
+      }
+      if (chunk.error?.message) throw new Error(chunk.error.message)
+      const content = chunk.choices?.[0]?.delta?.content
+      if (typeof content === 'string' && content) {
+        accumulated += content
+        onProgress(accumulated)
+      }
+    }
+  }
+  return accumulated
+}

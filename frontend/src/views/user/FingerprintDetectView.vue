@@ -230,24 +230,31 @@
                 v-else-if="sample.state === 'running'"
                 class="relative h-full min-h-40 bg-slate-950"
               >
-                <NeonGlyphs
-                  :colors="neonColors"
-                  characters="0123456789#$%&amp;*+=&lt;&gt;"
-                  :cell-size="14"
-                  :density="0.22"
-                  :glow="1.1"
-                  :speed="0.22"
-                  :brightness="1.15"
-                  :aberration="0"
-                  :mouse-interaction="false"
-                  :burst-on-click="false"
-                  :dpr="1.5"
-                />
-                <div class="absolute inset-0 flex items-center justify-center">
-                  <span class="neon-loading-text text-sm font-medium text-white/90">
-                    {{ t('fingerprint.sampleRunning') }}
-                  </span>
-                </div>
+                <!-- 首 token 未到：霓虹字符动画；已收到流式文本：实时展示 -->
+                <template v-if="!sample.text">
+                  <NeonGlyphs
+                    :colors="neonColors"
+                    characters="0123456789#$%&amp;*+=&lt;&gt;"
+                    :cell-size="14"
+                    :density="0.22"
+                    :glow="1.1"
+                    :speed="0.22"
+                    :brightness="1.15"
+                    :aberration="0"
+                    :mouse-interaction="false"
+                    :burst-on-click="false"
+                    :dpr="1.5"
+                  />
+                  <div class="absolute inset-0 flex items-center justify-center">
+                    <span class="neon-loading-text text-sm font-medium text-white/90">
+                      {{ t('fingerprint.sampleRunning') }}
+                    </span>
+                  </div>
+                </template>
+                <pre
+                  v-else
+                  class="h-full max-h-72 overflow-auto whitespace-pre-wrap break-words p-2 font-mono text-xs leading-relaxed text-gray-200"
+                >{{ sample.text }}</pre>
               </div>
               <pre
                 v-else-if="sample.text"
@@ -693,6 +700,7 @@ import type { ApiKey } from '@/types'
 import {
   fingerprintAPI,
   callChatCompletion,
+  callChatCompletionStream,
   listGatewayModels,
   type FingerprintAnalysis,
   type FingerprintRecord
@@ -1098,7 +1106,17 @@ async function startDetection(): Promise<void> {
     const replies = await Promise.allSettled(
       challenges.map((challenge, i) => {
         samples.value[i].state = 'running'
-        return callChatCompletion(key.key, model, challenge.prompt, abortController?.signal).then((text) => {
+        return callChatCompletionStream(
+          key.key,
+          model,
+          challenge.prompt,
+          abortController?.signal,
+          32000,
+          (partial) => {
+            // 流式进度：实时展示已接收的数字
+            samples.value[i] = { ...samples.value[i], state: 'running', text: partial }
+          }
+        ).then((text) => {
           samples.value[i] = { ...samples.value[i], state: 'done', text }
           return { text, expected_count: challenge.expected_count }
         }).catch((err: unknown) => {
