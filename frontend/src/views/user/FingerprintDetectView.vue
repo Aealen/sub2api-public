@@ -770,7 +770,7 @@
               </p>
               <div
                 v-if="overviewTip.record.result?.html"
-                class="drawing-frame h-36 w-full rounded border border-gray-200 bg-white dark:border-gray-700"
+                class="drawing-frame-lg w-full rounded border border-gray-200 dark:border-gray-700"
               >
                 <iframe :srcdoc="drawingThumbHtml(overviewTip.record)" sandbox="allow-scripts" title="overview-drawing" />
               </div>
@@ -903,7 +903,7 @@
                   <td class="py-2 pr-3">
                     <div
                       v-if="r.kind === 'drawing' && drawingPreviewHtml(r)"
-                      class="drawing-frame h-20 w-36 rounded border border-gray-200 bg-white dark:border-gray-700"
+                      class="drawing-frame-lg w-36 rounded border border-gray-200 dark:border-gray-700"
                     >
                       <iframe :srcdoc="drawingThumbHtml(r)" sandbox="allow-scripts" loading="lazy" title="drawing-preview" />
                     </div>
@@ -1791,30 +1791,12 @@ function reset(): void {
 }
 
 /*
- * 画图结果容器（小缩略图：气泡与记录列表）。
- * iframe 以 4 倍虚拟视口渲染，再用 transform 缩回容器尺寸，保证页面型产出
- * 也能看到全貌；纯 SVG 是矢量，缩放后观感不变。
- */
-.drawing-frame {
-  position: relative;
-  overflow: hidden;
-}
-.drawing-frame > iframe {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 400%;
-  height: 400%;
-  border: 0;
-  transform: scale(0.25);
-  transform-origin: 0 0;
-}
-
-/*
- * 画图结果容器（大视图：绘制结果与记录展开）。
- * 按标准桌面视口 1280x800 渲染，再按容器宽度等比缩放，并用 aspect-ratio
- * 让容器比例与视口一致——内容完整可见、不留大片空白。
- * 容器查询单位 100cqw 取容器宽度，除以 1280px 得到缩放比。
+ * 画图结果容器（气泡缩略图、记录列表缩略图、绘制结果、记录展开大图通用）。
+ *
+ * 按标准桌面视口 1280x800 渲染 iframe，容器用 aspect-ratio: 16/10 与视口
+ * 比例对齐，再通过容器查询单位按容器宽度等比缩放（calc(100cqw / 1280px)）。
+ * 这样模型产出的页面（含大标题/说明文字的完整页面，或纯 SVG 图形）都能
+ * 完整可见、按原始比例展示，既不留大片空白，也不会切掉上下内容。
  */
 .drawing-frame-lg {
   container-type: inline-size;
