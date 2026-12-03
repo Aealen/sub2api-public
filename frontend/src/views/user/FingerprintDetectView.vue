@@ -608,17 +608,48 @@
               </span>
             </div>
           </div>
-          <div class="mt-3 overflow-x-auto pb-1">
-            <div class="flex items-end gap-1" data-test="overview-bars">
-              <div
-                v-for="r in overviewOrder(g.records)"
-                :key="r.id"
-                class="w-2.5 flex-shrink-0 cursor-pointer rounded-sm transition-transform duration-150 ease-out hover:scale-y-125 hover:brightness-110"
-                :class="[barClass(r), r.kind === 'drawing' ? 'h-7' : 'h-10']"
-                @mouseenter="showOverviewTip($event, r)"
-                @mouseleave="hideOverviewTip"
-                @click="toggleOverviewPin($event, r)"
-              />
+          <div class="mt-3 space-y-2">
+            <!-- 指纹检测条带 -->
+            <div class="flex items-center gap-2">
+              <span class="w-9 flex-shrink-0 text-[11px] text-gray-400 dark:text-gray-500">
+                {{ t('fingerprint.recordsKindFingerprint') }}
+              </span>
+              <div class="flex min-h-[20px] items-end gap-1 overflow-x-auto py-0.5" data-test="overview-bars-fingerprint">
+                <div
+                  v-for="r in overviewByKind(g.records, 'fingerprint')"
+                  :key="r.id"
+                  class="h-8 w-2.5 flex-shrink-0 cursor-pointer rounded-sm transition-transform duration-150 ease-out hover:scale-y-110 hover:brightness-110"
+                  :class="barClass(r)"
+                  @mouseenter="showOverviewTip($event, r)"
+                  @mouseleave="hideOverviewTip"
+                  @click="toggleOverviewPin($event, r)"
+                />
+                <span
+                  v-if="!overviewByKind(g.records, 'fingerprint').length"
+                  class="text-[11px] text-gray-300 dark:text-gray-600"
+                >—</span>
+              </div>
+            </div>
+            <!-- 画图检测条带 -->
+            <div class="flex items-center gap-2">
+              <span class="w-9 flex-shrink-0 text-[11px] text-gray-400 dark:text-gray-500">
+                {{ t('fingerprint.recordsKindDrawing') }}
+              </span>
+              <div class="flex min-h-[20px] items-end gap-1 overflow-x-auto py-0.5" data-test="overview-bars-drawing">
+                <div
+                  v-for="r in overviewByKind(g.records, 'drawing')"
+                  :key="r.id"
+                  class="h-8 w-2.5 flex-shrink-0 cursor-pointer rounded-sm transition-transform duration-150 ease-out hover:scale-y-110 hover:brightness-110"
+                  :class="barClass(r)"
+                  @mouseenter="showOverviewTip($event, r)"
+                  @mouseleave="hideOverviewTip"
+                  @click="toggleOverviewPin($event, r)"
+                />
+                <span
+                  v-if="!overviewByKind(g.records, 'drawing').length"
+                  class="text-[11px] text-gray-300 dark:text-gray-600"
+                >—</span>
+              </div>
             </div>
           </div>
         </div>
@@ -1197,6 +1228,12 @@ function barClass(r: FingerprintRecord): string {
 // overviewOrder 组内记录按时间正序展示（左旧右新，像贡献图）。
 function overviewOrder(records: FingerprintRecord[]): FingerprintRecord[] {
   return [...records].reverse()
+}
+
+// overviewByKind 按类型拆条带（fingerprint / drawing 各一行）。
+function overviewByKind(records: FingerprintRecord[], kind: 'fingerprint' | 'drawing'): FingerprintRecord[] {
+  const filtered = records.filter((r) => (kind === 'drawing' ? r.kind === 'drawing' : r.kind !== 'drawing'))
+  return overviewOrder(filtered)
 }
 
 function showOverviewTip(event: MouseEvent, r: FingerprintRecord, pinned = false): void {
