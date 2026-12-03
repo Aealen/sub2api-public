@@ -109,6 +109,20 @@ func (_u *FingerprintRecordUpdate) SetNillableModel(v *string) *FingerprintRecor
 	return _u
 }
 
+// SetKind sets the "kind" field.
+func (_u *FingerprintRecordUpdate) SetKind(v string) *FingerprintRecordUpdate {
+	_u.mutation.SetKind(v)
+	return _u
+}
+
+// SetNillableKind sets the "kind" field if the given value is not nil.
+func (_u *FingerprintRecordUpdate) SetNillableKind(v *string) *FingerprintRecordUpdate {
+	if v != nil {
+		_u.SetKind(*v)
+	}
+	return _u
+}
+
 // SetPrediction sets the "prediction" field.
 func (_u *FingerprintRecordUpdate) SetPrediction(v string) *FingerprintRecordUpdate {
 	_u.mutation.SetPrediction(v)
@@ -329,6 +343,9 @@ func (_u *FingerprintRecordUpdate) sqlSave(ctx context.Context) (_node int, err 
 	if value, ok := _u.mutation.Model(); ok {
 		_spec.SetField(fingerprintrecord.FieldModel, field.TypeString, value)
 	}
+	if value, ok := _u.mutation.Kind(); ok {
+		_spec.SetField(fingerprintrecord.FieldKind, field.TypeString, value)
+	}
 	if value, ok := _u.mutation.Prediction(); ok {
 		_spec.SetField(fingerprintrecord.FieldPrediction, field.TypeString, value)
 	}
@@ -475,6 +492,20 @@ func (_u *FingerprintRecordUpdateOne) SetModel(v string) *FingerprintRecordUpdat
 func (_u *FingerprintRecordUpdateOne) SetNillableModel(v *string) *FingerprintRecordUpdateOne {
 	if v != nil {
 		_u.SetModel(*v)
+	}
+	return _u
+}
+
+// SetKind sets the "kind" field.
+func (_u *FingerprintRecordUpdateOne) SetKind(v string) *FingerprintRecordUpdateOne {
+	_u.mutation.SetKind(v)
+	return _u
+}
+
+// SetNillableKind sets the "kind" field if the given value is not nil.
+func (_u *FingerprintRecordUpdateOne) SetNillableKind(v *string) *FingerprintRecordUpdateOne {
+	if v != nil {
+		_u.SetKind(*v)
 	}
 	return _u
 }
@@ -728,6 +759,9 @@ func (_u *FingerprintRecordUpdateOne) sqlSave(ctx context.Context) (_node *Finge
 	}
 	if value, ok := _u.mutation.Model(); ok {
 		_spec.SetField(fingerprintrecord.FieldModel, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.Kind(); ok {
+		_spec.SetField(fingerprintrecord.FieldKind, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.Prediction(); ok {
 		_spec.SetField(fingerprintrecord.FieldPrediction, field.TypeString, value)

@@ -74,6 +74,11 @@ func Model(v string) predicate.FingerprintRecord {
 	return predicate.FingerprintRecord(sql.FieldEQ(FieldModel, v))
 }
 
+// Kind applies equality check predicate on the "kind" field. It's identical to KindEQ.
+func Kind(v string) predicate.FingerprintRecord {
+	return predicate.FingerprintRecord(sql.FieldEQ(FieldKind, v))
+}
+
 // Prediction applies equality check predicate on the "prediction" field. It's identical to PredictionEQ.
 func Prediction(v string) predicate.FingerprintRecord {
 	return predicate.FingerprintRecord(sql.FieldEQ(FieldPrediction, v))
@@ -342,6 +347,71 @@ func ModelEqualFold(v string) predicate.FingerprintRecord {
 // ModelContainsFold applies the ContainsFold predicate on the "model" field.
 func ModelContainsFold(v string) predicate.FingerprintRecord {
 	return predicate.FingerprintRecord(sql.FieldContainsFold(FieldModel, v))
+}
+
+// KindEQ applies the EQ predicate on the "kind" field.
+func KindEQ(v string) predicate.FingerprintRecord {
+	return predicate.FingerprintRecord(sql.FieldEQ(FieldKind, v))
+}
+
+// KindNEQ applies the NEQ predicate on the "kind" field.
+func KindNEQ(v string) predicate.FingerprintRecord {
+	return predicate.FingerprintRecord(sql.FieldNEQ(FieldKind, v))
+}
+
+// KindIn applies the In predicate on the "kind" field.
+func KindIn(vs ...string) predicate.FingerprintRecord {
+	return predicate.FingerprintRecord(sql.FieldIn(FieldKind, vs...))
+}
+
+// KindNotIn applies the NotIn predicate on the "kind" field.
+func KindNotIn(vs ...string) predicate.FingerprintRecord {
+	return predicate.FingerprintRecord(sql.FieldNotIn(FieldKind, vs...))
+}
+
+// KindGT applies the GT predicate on the "kind" field.
+func KindGT(v string) predicate.FingerprintRecord {
+	return predicate.FingerprintRecord(sql.FieldGT(FieldKind, v))
+}
+
+// KindGTE applies the GTE predicate on the "kind" field.
+func KindGTE(v string) predicate.FingerprintRecord {
+	return predicate.FingerprintRecord(sql.FieldGTE(FieldKind, v))
+}
+
+// KindLT applies the LT predicate on the "kind" field.
+func KindLT(v string) predicate.FingerprintRecord {
+	return predicate.FingerprintRecord(sql.FieldLT(FieldKind, v))
+}
+
+// KindLTE applies the LTE predicate on the "kind" field.
+func KindLTE(v string) predicate.FingerprintRecord {
+	return predicate.FingerprintRecord(sql.FieldLTE(FieldKind, v))
+}
+
+// KindContains applies the Contains predicate on the "kind" field.
+func KindContains(v string) predicate.FingerprintRecord {
+	return predicate.FingerprintRecord(sql.FieldContains(FieldKind, v))
+}
+
+// KindHasPrefix applies the HasPrefix predicate on the "kind" field.
+func KindHasPrefix(v string) predicate.FingerprintRecord {
+	return predicate.FingerprintRecord(sql.FieldHasPrefix(FieldKind, v))
+}
+
+// KindHasSuffix applies the HasSuffix predicate on the "kind" field.
+func KindHasSuffix(v string) predicate.FingerprintRecord {
+	return predicate.FingerprintRecord(sql.FieldHasSuffix(FieldKind, v))
+}
+
+// KindEqualFold applies the EqualFold predicate on the "kind" field.
+func KindEqualFold(v string) predicate.FingerprintRecord {
+	return predicate.FingerprintRecord(sql.FieldEqualFold(FieldKind, v))
+}
+
+// KindContainsFold applies the ContainsFold predicate on the "kind" field.
+func KindContainsFold(v string) predicate.FingerprintRecord {
+	return predicate.FingerprintRecord(sql.FieldContainsFold(FieldKind, v))
 }
 
 // PredictionEQ applies the EQ predicate on the "prediction" field.

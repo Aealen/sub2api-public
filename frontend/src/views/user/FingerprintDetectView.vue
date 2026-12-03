@@ -7,6 +7,32 @@
         <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
           {{ t('fingerprint.description') }}
         </p>
+        <div class="mt-3 inline-flex rounded-lg bg-gray-100 p-1 dark:bg-gray-800">
+          <button
+            class="rounded-md px-3 py-1.5 text-sm font-medium transition-colors"
+            :class="
+              mode === 'fingerprint'
+                ? 'bg-white text-gray-900 shadow-sm dark:bg-gray-700 dark:text-gray-100'
+                : 'text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200'
+            "
+            data-test="fingerprint-tab-fingerprint"
+            @click="switchMode('fingerprint')"
+          >
+            {{ t('fingerprint.tabFingerprint') }}
+          </button>
+          <button
+            class="rounded-md px-3 py-1.5 text-sm font-medium transition-colors"
+            :class="
+              mode === 'drawing'
+                ? 'bg-white text-gray-900 shadow-sm dark:bg-gray-700 dark:text-gray-100'
+                : 'text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200'
+            "
+            data-test="fingerprint-tab-drawing"
+            @click="switchMode('drawing')"
+          >
+            {{ t('fingerprint.tabDrawing') }}
+          </button>
+        </div>
       </div>
 
       <!-- 配置区 -->
@@ -45,7 +71,7 @@
           </div>
         </div>
 
-        <div class="mt-4 flex flex-wrap items-center gap-3">
+        <div v-if="mode === 'fingerprint'" class="mt-4 flex flex-wrap items-center gap-3">
           <button
             v-if="phase === 'idle'"
             class="btn btn-primary btn-sm"
@@ -89,7 +115,7 @@
       </div>
 
       <!-- 样本卡（提示词 + 回复，样式对齐 lm.ikale.io） -->
-      <div v-if="samples.length" class="grid gap-4 lg:grid-cols-3">
+      <div v-if="mode === 'fingerprint' && samples.length" class="grid gap-4 lg:grid-cols-3">
         <div
           v-for="(sample, i) in samples"
           :key="i"
@@ -212,7 +238,7 @@
       </div>
 
       <!-- 错误提示 -->
-      <div v-if="fatalError" class="card border-red-300 p-4 dark:border-red-800">
+      <div v-if="mode === 'fingerprint' && fatalError" class="card border-red-300 p-4 dark:border-red-800">
         <p class="text-sm font-medium text-red-600 dark:text-red-400">
           {{ t('fingerprint.loadFailed') }}
         </p>
@@ -220,7 +246,7 @@
       </div>
 
       <!-- 结果区 -->
-      <div v-if="analysis" class="card p-5" data-test="fingerprint-result">
+      <div v-if="mode === 'fingerprint' && analysis" class="card p-5" data-test="fingerprint-result">
         <!-- 不可评分 -->
         <template v-if="!hasRanking">
           <h2 class="text-base font-semibold text-gray-900 dark:text-gray-100">
@@ -349,6 +375,132 @@
         </button>
       </div>
 
+      <!-- 画图检测 ( 鹈鹕绘制 ) -->
+      <!-- 画图检测：绘制样本（提示词 + 操作） -->
+      <div v-if="mode === 'drawing'" class="card p-5" data-test="drawing-panel">
+        <div class="flex items-center justify-between">
+          <h2 class="text-base font-semibold text-gray-900 dark:text-gray-100">
+            {{ t('fingerprint.drawingSample') }}
+          </h2>
+          <span class="text-xs text-gray-400 dark:text-gray-500">
+            {{ t('fingerprint.sample') }} 1
+          </span>
+        </div>
+        <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ t('fingerprint.drawingDesc') }}</p>
+
+        <div class="mt-4 border-t border-gray-100 pt-3 dark:border-gray-800">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-gray-500 dark:text-gray-400">{{ t('fingerprint.promptLabel') }}</span>
+            <button
+              class="flex items-center gap-1 text-xs text-indigo-600 hover:underline dark:text-indigo-400"
+              data-test="drawing-copy"
+              @click="copyDrawingPrompt"
+            >
+              {{ drawingCopied ? t('fingerprint.copied') : t('fingerprint.copy') }}
+            </button>
+          </div>
+          <p
+            class="mt-2 whitespace-pre-wrap break-words text-sm leading-relaxed text-gray-700 dark:text-gray-300"
+            :class="!drawingPromptExpanded && 'line-clamp-4'"
+          >
+            {{ DRAWING_PROMPT }}
+          </p>
+          <button
+            class="mt-1 text-xs text-gray-400 hover:text-gray-600 dark:text-gray-500 dark:hover:text-gray-300"
+            @click="drawingPromptExpanded = !drawingPromptExpanded"
+          >
+            {{ drawingPromptExpanded ? t('fingerprint.collapse') : t('fingerprint.expand') }}
+          </button>
+          <p class="mt-2 text-xs text-gray-400 dark:text-gray-500">{{ t('fingerprint.drawingPromptNote') }}</p>
+        </div>
+
+        <div class="mt-4 flex flex-wrap items-center gap-3">
+          <button
+            v-if="drawingPhase !== 'running'"
+            class="btn btn-primary btn-sm"
+            :disabled="!canDraw"
+            data-test="drawing-start"
+            @click="startDrawing"
+          >
+            {{ drawingPhase === 'done' ? t('fingerprint.drawingRetry') : t('fingerprint.drawingStart') }}
+          </button>
+          <button
+            v-else
+            class="btn btn-secondary btn-sm"
+            data-test="drawing-stop"
+            @click="stopDrawing"
+          >
+            {{ t('fingerprint.drawingStop') }}
+          </button>
+          <span v-if="drawingPhase === 'running'" class="text-sm text-gray-500 dark:text-gray-400">
+            {{ t('fingerprint.drawingRunning') }}
+          </span>
+        </div>
+      </div>
+
+      <!-- 画图检测：绘制结果 -->
+      <div
+        v-if="mode === 'drawing' && (drawingPhase === 'running' || drawingHtml || drawingError)"
+        class="card p-5"
+        data-test="drawing-result-panel"
+      >
+        <h2 class="text-base font-semibold text-gray-900 dark:text-gray-100">
+          {{ t('fingerprint.drawingResult') }}
+        </h2>
+
+        <div
+          v-if="drawingPhase === 'running'"
+          class="relative mt-4 h-64 overflow-hidden rounded-md border border-gray-100 bg-slate-950 dark:border-gray-800"
+        >
+          <NeonGlyphs
+            :colors="neonColors"
+            characters="0123456789#"
+            :cell-size="16"
+            :density="0.18"
+            :glow="1.1"
+            :speed="0.2"
+            :brightness="1.1"
+            :aberration="0"
+            :mouse-interaction="false"
+            :burst-on-click="false"
+            :dpr="1.5"
+          />
+          <div class="absolute inset-0 flex items-center justify-center">
+            <span class="neon-loading-text text-sm font-medium text-white/90">
+              {{ t('fingerprint.drawingRunning') }}
+            </span>
+          </div>
+        </div>
+
+        <div v-else-if="drawingHtml" class="mt-4" data-test="drawing-result">
+          <div class="overflow-hidden rounded-md border border-gray-200 bg-white dark:border-gray-700">
+            <iframe
+              class="h-96 w-full"
+              :srcdoc="drawingHtml"
+              sandbox="allow-scripts"
+              title="drawing-result"
+            />
+          </div>
+          <button
+            class="mt-2 text-xs text-indigo-600 hover:underline dark:text-indigo-400"
+            @click="drawingShowCode = !drawingShowCode"
+          >
+            {{ drawingShowCode ? t('fingerprint.drawingHideCode') : t('fingerprint.drawingShowCode') }}
+          </button>
+          <pre
+            v-if="drawingShowCode"
+            class="mt-2 max-h-80 overflow-auto rounded bg-gray-50 p-3 text-xs dark:bg-gray-900"
+          >{{ drawingRaw }}</pre>
+        </div>
+
+        <div
+          v-else-if="drawingError"
+          class="mt-4 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-600 dark:border-red-800 dark:bg-red-900/20 dark:text-red-400"
+        >
+          {{ drawingError }}
+        </div>
+      </div>
+
       <!-- 检测记录 -->
       <div class="card p-5" data-test="fingerprint-records">
         <div class="flex items-center justify-between">
@@ -373,6 +525,7 @@
                 class="border-b border-gray-200 text-left text-xs text-gray-500 dark:border-gray-700 dark:text-gray-400"
               >
                 <th class="py-2 pr-3 font-medium">{{ t('fingerprint.recordsColTime') }}</th>
+                <th class="py-2 pr-3 font-medium">{{ t('fingerprint.recordsColKind') }}</th>
                 <th class="py-2 pr-3 font-medium">{{ t('fingerprint.recordsColModel') }}</th>
                 <th class="py-2 pr-3 font-medium">{{ t('fingerprint.recordsColResult') }}</th>
                 <th class="py-2 pr-3 font-medium">{{ t('fingerprint.recordsColProbability') }}</th>
@@ -387,19 +540,45 @@
                   <td class="whitespace-nowrap py-2 pr-3 tabular-nums text-gray-500 dark:text-gray-400">
                     {{ formatRecordTime(r.created_at) }}
                   </td>
-                  <td class="py-2 pr-3 text-gray-900 dark:text-gray-100">{{ r.model }}</td>
                   <td class="py-2 pr-3">
-                    <span v-if="!r.prediction" class="text-gray-400">-</span>
                     <span
-                      v-else
+                      class="rounded-full px-2 py-0.5 text-xs"
                       :class="
-                        recordMatches(r)
-                          ? 'text-green-600 dark:text-green-400'
-                          : 'text-amber-600 dark:text-amber-400'
+                        r.kind === 'drawing'
+                          ? 'bg-indigo-50 text-indigo-600 dark:bg-indigo-900/40 dark:text-indigo-300'
+                          : 'bg-gray-100 text-gray-500 dark:bg-gray-800 dark:text-gray-400'
                       "
                     >
-                      {{ r.prediction_name || r.prediction }}
+                      {{
+                        r.kind === 'drawing'
+                          ? t('fingerprint.recordsKindDrawing')
+                          : t('fingerprint.recordsKindFingerprint')
+                      }}
                     </span>
+                  </td>
+                  <td class="py-2 pr-3 text-gray-900 dark:text-gray-100">{{ r.model }}</td>
+                  <td class="py-2 pr-3">
+                    <iframe
+                      v-if="r.kind === 'drawing' && drawingPreviewHtml(r)"
+                      class="h-20 w-36 rounded border border-gray-200 bg-white dark:border-gray-700"
+                      :srcdoc="drawingThumbHtml(r)"
+                      sandbox="allow-scripts"
+                      loading="lazy"
+                      title="drawing-preview"
+                    />
+                    <template v-else>
+                      <span v-if="!r.prediction" class="text-gray-400">-</span>
+                      <span
+                        v-else
+                        :class="
+                          recordMatches(r)
+                            ? 'text-green-600 dark:text-green-400'
+                            : 'text-amber-600 dark:text-amber-400'
+                        "
+                      >
+                        {{ r.prediction_name || r.prediction }}
+                      </span>
+                    </template>
                   </td>
                   <td class="py-2 pr-3 tabular-nums text-gray-700 dark:text-gray-300">
                     {{ r.probability == null ? '-' : `${Math.round(r.probability * 100)}%` }}
@@ -418,8 +597,20 @@
                   </td>
                 </tr>
                 <tr v-if="expandedRecordId === r.id" class="border-b border-gray-100 dark:border-gray-800">
-                  <td colspan="7" class="py-3">
-                    <div v-if="r.result?.results?.length" class="overflow-x-auto">
+                  <td colspan="8" class="py-3">
+                    <template v-if="r.kind === 'drawing'">
+                      <iframe
+                        v-if="drawingPreviewHtml(r)"
+                        class="h-72 w-full rounded border border-gray-200 bg-white dark:border-gray-700"
+                        :srcdoc="drawingPreviewHtml(r)"
+                        sandbox="allow-scripts"
+                        title="drawing-preview-large"
+                      />
+                      <p class="mt-2 text-xs text-gray-400 dark:text-gray-500">
+                        {{ t('fingerprint.promptLabel') }}: {{ r.result?.prompt }}
+                      </p>
+                    </template>
+                    <div v-else-if="r.result?.results?.length" class="overflow-x-auto">
                       <table class="w-full text-xs">
                         <thead>
                           <tr class="text-left text-gray-400 dark:text-gray-500">
@@ -485,6 +676,13 @@ const neonColors = ['#f5f5f5', '#d4d4d4', '#a3a3a3', '#737373', '#e5e5e5']
 // 默认检测模型优先项（分组提供时优先选中，否则回退列表首个）
 const PREFERRED_DEFAULT_MODEL = 'gpt-6.1-sol'
 
+// 画图检测提示词：鹈鹕骑自行车（含 2D 动画），要求仅输出自包含 HTML
+const DRAWING_PROMPT = `Create a single self-contained HTML file that draws a pelican riding a bicycle using inline SVG, with a simple 2D animation (the wheels spin and the legs pedal).
+Requirements:
+- Output ONLY the complete HTML code. Do not wrap it in markdown code fences and do not add explanations.
+- Center the SVG on a white background and make it fully visible.
+- Keep it self-contained: no external images, fonts, or scripts.`
+
 // ---------- 状态 ----------
 type Phase = 'idle' | 'running' | 'analyzing' | 'done'
 
@@ -516,6 +714,19 @@ const dataBuiltAt = ref('')
 const records = ref<FingerprintRecord[]>([])
 const recordsLoading = ref(false)
 const expandedRecordId = ref<number | null>(null)
+
+// 视图模式：指纹检测 / 画图检测
+const mode = ref<'fingerprint' | 'drawing'>('fingerprint')
+
+// 画图检测状态
+const drawingPhase = ref<'idle' | 'running' | 'done'>('idle')
+const drawingHtml = ref('')
+const drawingRaw = ref('')
+const drawingError = ref('')
+const drawingShowCode = ref(false)
+const drawingCopied = ref(false)
+const drawingPromptExpanded = ref(false)
+let drawingAbort: AbortController | null = null
 
 let abortController: AbortController | null = null
 
@@ -674,6 +885,79 @@ async function onKeyChange(keyId: number | string | boolean | null): Promise<voi
   }
 }
 
+// ---------- 视图切换 / 画图检测 ----------
+function switchMode(next: 'fingerprint' | 'drawing'): void {
+  if (phase.value !== 'idle' || drawingPhase.value === 'running') return
+  mode.value = next
+}
+
+const canDraw = computed(
+  () => !!(selectedKeyId.value && selectedModel.value && drawingPhase.value !== 'running')
+)
+
+async function startDrawing(): Promise<void> {
+  const key = activeKey.value
+  const model = selectedModel.value
+  if (!key?.key || !model) return
+  drawingPhase.value = 'running'
+  drawingHtml.value = ''
+  drawingRaw.value = ''
+  drawingError.value = ''
+  drawingShowCode.value = false
+  drawingAbort = new AbortController()
+  try {
+    // 画图输出篇幅大，max_tokens 拉满到 64000 防截断
+    const text = await callChatCompletion(key.key, model, DRAWING_PROMPT, drawingAbort.signal, 64000)
+    if (!drawingAbort) return
+    drawingRaw.value = text
+    const html = extractHtml(text)
+    if (!html) {
+      drawingError.value = t('fingerprint.drawingEmpty')
+      drawingPhase.value = 'done'
+      return
+    }
+    drawingHtml.value = html
+    drawingPhase.value = 'done'
+    fingerprintAPI
+      .saveDrawingRecord({ model, api_key_id: key.id, api_key_name: key.name, prompt: DRAWING_PROMPT, output: html })
+      .then(() => loadRecords())
+      .catch((err) => console.error('save drawing record failed', err))
+  } catch (err) {
+    if (!drawingAbort) return
+    const message = err instanceof Error ? err.message : String(err)
+    drawingError.value = t('fingerprint.failed', { message })
+    drawingPhase.value = 'done'
+  }
+}
+
+function stopDrawing(): void {
+  drawingAbort?.abort()
+  drawingAbort = null
+  drawingPhase.value = 'idle'
+}
+
+// extractHtml 从模型回复中提取可渲染的 HTML（剥掉可能的 markdown 围栏）。
+function extractHtml(text: string): string {
+  const fence = text.match(/`{3}(?:html)?\s*([\s\S]*?)`{3}/i)
+  const body = (fence ? fence[1] : text).trim()
+  if (!body) return ''
+  const lower = body.toLowerCase()
+  if (lower.includes('<html') || lower.includes('<svg') || lower.includes('<!doctype')) return body
+  return ''
+}
+
+async function copyDrawingPrompt(): Promise<void> {
+  try {
+    await navigator.clipboard.writeText(DRAWING_PROMPT)
+    drawingCopied.value = true
+    setTimeout(() => {
+      drawingCopied.value = false
+    }, 1500)
+  } catch {
+    // 剪贴板不可用时静默忽略
+  }
+}
+
 // ---------- 检测记录 ----------
 async function loadRecords(): Promise<void> {
   recordsLoading.value = true
@@ -697,6 +981,23 @@ function formatRecordTime(iso: string): string {
 
 function recordMatches(r: FingerprintRecord): boolean {
   return r.prediction === r.model
+}
+
+// drawingPreviewHtml 取画图记录的 HTML 源码（用于详情大图渲染）
+function drawingPreviewHtml(r: FingerprintRecord): string {
+  const html = r.result?.html
+  return typeof html === 'string' ? html : ''
+}
+
+// drawingThumbHtml 列表缩略图专用：注入样式让 SVG 自适应 iframe 尺寸
+function drawingThumbHtml(r: FingerprintRecord): string {
+  const html = drawingPreviewHtml(r)
+  if (!html) return ''
+  const style =
+    '<style>html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#fff}' +
+    'svg{width:100%!important;height:100%!important;max-width:100%;max-height:100%}</style>'
+  if (html.toLowerCase().includes('</head>')) return html.replace(/<\/head>/i, style + '</head>')
+  return style + html
 }
 
 // ---------- 挑战准备 ----------

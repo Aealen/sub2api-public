@@ -916,6 +916,7 @@ var (
 		{Name: "api_key_id", Type: field.TypeInt64, Nullable: true},
 		{Name: "api_key_name", Type: field.TypeString, Nullable: true, Default: ""},
 		{Name: "model", Type: field.TypeString},
+		{Name: "kind", Type: field.TypeString, Default: "fingerprint"},
 		{Name: "prediction", Type: field.TypeString, Nullable: true, Default: ""},
 		{Name: "prediction_name", Type: field.TypeString, Nullable: true, Default: ""},
 		{Name: "family_prediction", Type: field.TypeString, Nullable: true, Default: ""},
@@ -935,12 +936,12 @@ var (
 			{
 				Name:    "fingerprintrecord_user_id_created_at",
 				Unique:  false,
-				Columns: []*schema.Column{FingerprintRecordsColumns[1], FingerprintRecordsColumns[13]},
+				Columns: []*schema.Column{FingerprintRecordsColumns[1], FingerprintRecordsColumns[14]},
 			},
 			{
 				Name:    "fingerprintrecord_created_at",
 				Unique:  false,
-				Columns: []*schema.Column{FingerprintRecordsColumns[13]},
+				Columns: []*schema.Column{FingerprintRecordsColumns[14]},
 			},
 		},
 	}

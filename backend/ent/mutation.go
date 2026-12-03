@@ -22485,6 +22485,7 @@ type FingerprintRecordMutation struct {
 	addapi_key_id     *int64
 	api_key_name      *string
 	model             *string
+	kind              *string
 	prediction        *string
 	prediction_name   *string
 	family_prediction *string
@@ -22810,6 +22811,42 @@ func (m *FingerprintRecordMutation) OldModel(ctx context.Context) (v string, err
 // ResetModel resets all changes to the "model" field.
 func (m *FingerprintRecordMutation) ResetModel() {
 	m.model = nil
+}
+
+// SetKind sets the "kind" field.
+func (m *FingerprintRecordMutation) SetKind(s string) {
+	m.kind = &s
+}
+
+// Kind returns the value of the "kind" field in the mutation.
+func (m *FingerprintRecordMutation) Kind() (r string, exists bool) {
+	v := m.kind
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldKind returns the old "kind" field's value of the FingerprintRecord entity.
+// If the FingerprintRecord object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *FingerprintRecordMutation) OldKind(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldKind is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldKind requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldKind: %w", err)
+	}
+	return oldValue.Kind, nil
+}
+
+// ResetKind resets all changes to the "kind" field.
+func (m *FingerprintRecordMutation) ResetKind() {
+	m.kind = nil
 }
 
 // SetPrediction sets the "prediction" field.
@@ -23296,7 +23333,7 @@ func (m *FingerprintRecordMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *FingerprintRecordMutation) Fields() []string {
-	fields := make([]string, 0, 13)
+	fields := make([]string, 0, 14)
 	if m.user_id != nil {
 		fields = append(fields, fingerprintrecord.FieldUserID)
 	}
@@ -23308,6 +23345,9 @@ func (m *FingerprintRecordMutation) Fields() []string {
 	}
 	if m.model != nil {
 		fields = append(fields, fingerprintrecord.FieldModel)
+	}
+	if m.kind != nil {
+		fields = append(fields, fingerprintrecord.FieldKind)
 	}
 	if m.prediction != nil {
 		fields = append(fields, fingerprintrecord.FieldPrediction)
@@ -23352,6 +23392,8 @@ func (m *FingerprintRecordMutation) Field(name string) (ent.Value, bool) {
 		return m.APIKeyName()
 	case fingerprintrecord.FieldModel:
 		return m.Model()
+	case fingerprintrecord.FieldKind:
+		return m.Kind()
 	case fingerprintrecord.FieldPrediction:
 		return m.Prediction()
 	case fingerprintrecord.FieldPredictionName:
@@ -23387,6 +23429,8 @@ func (m *FingerprintRecordMutation) OldField(ctx context.Context, name string) (
 		return m.OldAPIKeyName(ctx)
 	case fingerprintrecord.FieldModel:
 		return m.OldModel(ctx)
+	case fingerprintrecord.FieldKind:
+		return m.OldKind(ctx)
 	case fingerprintrecord.FieldPrediction:
 		return m.OldPrediction(ctx)
 	case fingerprintrecord.FieldPredictionName:
@@ -23441,6 +23485,13 @@ func (m *FingerprintRecordMutation) SetField(name string, value ent.Value) error
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetModel(v)
+		return nil
+	case fingerprintrecord.FieldKind:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetKind(v)
 		return nil
 	case fingerprintrecord.FieldPrediction:
 		v, ok := value.(string)
@@ -23673,6 +23724,9 @@ func (m *FingerprintRecordMutation) ResetField(name string) error {
 		return nil
 	case fingerprintrecord.FieldModel:
 		m.ResetModel()
+		return nil
+	case fingerprintrecord.FieldKind:
+		m.ResetKind()
 		return nil
 	case fingerprintrecord.FieldPrediction:
 		m.ResetPrediction()

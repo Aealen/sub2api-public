@@ -39,6 +39,9 @@ func (FingerprintRecord) Fields() []ent.Field {
 			Comment("密钥名称快照（便于列表展示）"),
 		field.String("model").
 			Comment("请求检测的模型"),
+		field.String("kind").
+			Default("fingerprint").
+			Comment("检测类型：fingerprint（指纹检测）| drawing（画图检测）"),
 		field.String("prediction").
 			Optional().
 			Default("").

@@ -26,6 +26,8 @@ type FingerprintRecord struct {
 	APIKeyName string `json:"api_key_name,omitempty"`
 	// 请求检测的模型
 	Model string `json:"model,omitempty"`
+	// 检测类型：fingerprint（指纹检测）| drawing（画图检测）
+	Kind string `json:"kind,omitempty"`
 	// 指纹判定最相似模型 id
 	Prediction string `json:"prediction,omitempty"`
 	// 指纹判定最相似模型展示名
@@ -58,7 +60,7 @@ func (*FingerprintRecord) scanValues(columns []string) ([]any, error) {
 			values[i] = new(sql.NullFloat64)
 		case fingerprintrecord.FieldID, fingerprintrecord.FieldUserID, fingerprintrecord.FieldAPIKeyID, fingerprintrecord.FieldUsedOutputs, fingerprintrecord.FieldTotalOutputs:
 			values[i] = new(sql.NullInt64)
-		case fingerprintrecord.FieldAPIKeyName, fingerprintrecord.FieldModel, fingerprintrecord.FieldPrediction, fingerprintrecord.FieldPredictionName, fingerprintrecord.FieldFamilyPrediction, fingerprintrecord.FieldDecision:
+		case fingerprintrecord.FieldAPIKeyName, fingerprintrecord.FieldModel, fingerprintrecord.FieldKind, fingerprintrecord.FieldPrediction, fingerprintrecord.FieldPredictionName, fingerprintrecord.FieldFamilyPrediction, fingerprintrecord.FieldDecision:
 			values[i] = new(sql.NullString)
 		case fingerprintrecord.FieldCreatedAt:
 			values[i] = new(sql.NullTime)
@@ -107,6 +109,12 @@ func (_m *FingerprintRecord) assignValues(columns []string, values []any) error 
 				return fmt.Errorf("unexpected type %T for field model", values[i])
 			} else if value.Valid {
 				_m.Model = value.String
+			}
+		case fingerprintrecord.FieldKind:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field kind", values[i])
+			} else if value.Valid {
+				_m.Kind = value.String
 			}
 		case fingerprintrecord.FieldPrediction:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -214,6 +222,9 @@ func (_m *FingerprintRecord) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("model=")
 	builder.WriteString(_m.Model)
+	builder.WriteString(", ")
+	builder.WriteString("kind=")
+	builder.WriteString(_m.Kind)
 	builder.WriteString(", ")
 	builder.WriteString("prediction=")
 	builder.WriteString(_m.Prediction)

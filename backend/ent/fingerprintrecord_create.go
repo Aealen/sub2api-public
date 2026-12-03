@@ -62,6 +62,20 @@ func (_c *FingerprintRecordCreate) SetModel(v string) *FingerprintRecordCreate {
 	return _c
 }
 
+// SetKind sets the "kind" field.
+func (_c *FingerprintRecordCreate) SetKind(v string) *FingerprintRecordCreate {
+	_c.mutation.SetKind(v)
+	return _c
+}
+
+// SetNillableKind sets the "kind" field if the given value is not nil.
+func (_c *FingerprintRecordCreate) SetNillableKind(v *string) *FingerprintRecordCreate {
+	if v != nil {
+		_c.SetKind(*v)
+	}
+	return _c
+}
+
 // SetPrediction sets the "prediction" field.
 func (_c *FingerprintRecordCreate) SetPrediction(v string) *FingerprintRecordCreate {
 	_c.mutation.SetPrediction(v)
@@ -211,6 +225,10 @@ func (_c *FingerprintRecordCreate) defaults() {
 		v := fingerprintrecord.DefaultAPIKeyName
 		_c.mutation.SetAPIKeyName(v)
 	}
+	if _, ok := _c.mutation.Kind(); !ok {
+		v := fingerprintrecord.DefaultKind
+		_c.mutation.SetKind(v)
+	}
 	if _, ok := _c.mutation.Prediction(); !ok {
 		v := fingerprintrecord.DefaultPrediction
 		_c.mutation.SetPrediction(v)
@@ -244,6 +262,9 @@ func (_c *FingerprintRecordCreate) check() error {
 	}
 	if _, ok := _c.mutation.Model(); !ok {
 		return &ValidationError{Name: "model", err: errors.New(`ent: missing required field "FingerprintRecord.model"`)}
+	}
+	if _, ok := _c.mutation.Kind(); !ok {
+		return &ValidationError{Name: "kind", err: errors.New(`ent: missing required field "FingerprintRecord.kind"`)}
 	}
 	if _, ok := _c.mutation.Decision(); !ok {
 		return &ValidationError{Name: "decision", err: errors.New(`ent: missing required field "FingerprintRecord.decision"`)}
@@ -299,6 +320,10 @@ func (_c *FingerprintRecordCreate) createSpec() (*FingerprintRecord, *sqlgraph.C
 	if value, ok := _c.mutation.Model(); ok {
 		_spec.SetField(fingerprintrecord.FieldModel, field.TypeString, value)
 		_node.Model = value
+	}
+	if value, ok := _c.mutation.Kind(); ok {
+		_spec.SetField(fingerprintrecord.FieldKind, field.TypeString, value)
+		_node.Kind = value
 	}
 	if value, ok := _c.mutation.Prediction(); ok {
 		_spec.SetField(fingerprintrecord.FieldPrediction, field.TypeString, value)
@@ -457,6 +482,18 @@ func (u *FingerprintRecordUpsert) SetModel(v string) *FingerprintRecordUpsert {
 // UpdateModel sets the "model" field to the value that was provided on create.
 func (u *FingerprintRecordUpsert) UpdateModel() *FingerprintRecordUpsert {
 	u.SetExcluded(fingerprintrecord.FieldModel)
+	return u
+}
+
+// SetKind sets the "kind" field.
+func (u *FingerprintRecordUpsert) SetKind(v string) *FingerprintRecordUpsert {
+	u.Set(fingerprintrecord.FieldKind, v)
+	return u
+}
+
+// UpdateKind sets the "kind" field to the value that was provided on create.
+func (u *FingerprintRecordUpsert) UpdateKind() *FingerprintRecordUpsert {
+	u.SetExcluded(fingerprintrecord.FieldKind)
 	return u
 }
 
@@ -730,6 +767,20 @@ func (u *FingerprintRecordUpsertOne) SetModel(v string) *FingerprintRecordUpsert
 func (u *FingerprintRecordUpsertOne) UpdateModel() *FingerprintRecordUpsertOne {
 	return u.Update(func(s *FingerprintRecordUpsert) {
 		s.UpdateModel()
+	})
+}
+
+// SetKind sets the "kind" field.
+func (u *FingerprintRecordUpsertOne) SetKind(v string) *FingerprintRecordUpsertOne {
+	return u.Update(func(s *FingerprintRecordUpsert) {
+		s.SetKind(v)
+	})
+}
+
+// UpdateKind sets the "kind" field to the value that was provided on create.
+func (u *FingerprintRecordUpsertOne) UpdateKind() *FingerprintRecordUpsertOne {
+	return u.Update(func(s *FingerprintRecordUpsert) {
+		s.UpdateKind()
 	})
 }
 
@@ -1193,6 +1244,20 @@ func (u *FingerprintRecordUpsertBulk) SetModel(v string) *FingerprintRecordUpser
 func (u *FingerprintRecordUpsertBulk) UpdateModel() *FingerprintRecordUpsertBulk {
 	return u.Update(func(s *FingerprintRecordUpsert) {
 		s.UpdateModel()
+	})
+}
+
+// SetKind sets the "kind" field.
+func (u *FingerprintRecordUpsertBulk) SetKind(v string) *FingerprintRecordUpsertBulk {
+	return u.Update(func(s *FingerprintRecordUpsert) {
+		s.SetKind(v)
+	})
+}
+
+// UpdateKind sets the "kind" field to the value that was provided on create.
+func (u *FingerprintRecordUpsertBulk) UpdateKind() *FingerprintRecordUpsertBulk {
+	return u.Update(func(s *FingerprintRecordUpsert) {
+		s.UpdateKind()
 	})
 }
 

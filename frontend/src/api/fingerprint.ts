@@ -77,6 +77,8 @@ export async function getChallenges(count?: number): Promise<FingerprintChalleng
 /** 检测记录条目（后端保存的分析快照） */
 export interface FingerprintRecord {
   id: number
+  /** 检测类型：fingerprint（指纹检测）| drawing（画图检测） */
+  kind: string
   api_key_name: string
   model: string
   prediction: string
@@ -87,7 +89,8 @@ export interface FingerprintRecord {
   used_outputs: number
   total_outputs: number
   created_at: string
-  result?: FingerprintAnalysis
+  /** 指纹检测为完整分析结果；画图检测为 { html, prompt } 快照 */
+  result?: FingerprintAnalysis & { html?: string; prompt?: string }
 }
 
 export async function analyze(
@@ -116,7 +119,18 @@ export async function getRecords(limit = 20): Promise<FingerprintRecord[]> {
   return data
 }
 
-export const fingerprintAPI = { getChallenges, analyze, getInfo, getRecords }
+/** 保存一次画图检测记录（生成成功后调用） */
+export async function saveDrawingRecord(payload: {
+  model: string
+  api_key_id: number
+  api_key_name: string
+  prompt: string
+  output: string
+}): Promise<void> {
+  await apiClient.post('/fingerprint/drawing-record', payload)
+}
+
+export const fingerprintAPI = { getChallenges, analyze, getInfo, getRecords, saveDrawingRecord }
 
 // ---------- 网关直调（用户密钥，照 batchImage.ts 模式） ----------
 
@@ -176,7 +190,8 @@ export async function callChatCompletion(
   apiKey: string,
   model: string,
   prompt: string,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  maxTokens = 32000
 ): Promise<string> {
   const response = await fetch(buildGatewayUrl('/v1/chat/completions'), {
     method: 'POST',
@@ -187,7 +202,7 @@ export async function callChatCompletion(
     body: JSON.stringify({
       model,
       messages: [{ role: 'user', content: prompt }],
-      max_tokens: 32000,
+      max_tokens: maxTokens,
       stream: false
     }),
     signal

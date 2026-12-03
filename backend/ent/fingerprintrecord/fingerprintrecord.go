@@ -21,6 +21,8 @@ const (
 	FieldAPIKeyName = "api_key_name"
 	// FieldModel holds the string denoting the model field in the database.
 	FieldModel = "model"
+	// FieldKind holds the string denoting the kind field in the database.
+	FieldKind = "kind"
 	// FieldPrediction holds the string denoting the prediction field in the database.
 	FieldPrediction = "prediction"
 	// FieldPredictionName holds the string denoting the prediction_name field in the database.
@@ -50,6 +52,7 @@ var Columns = []string{
 	FieldAPIKeyID,
 	FieldAPIKeyName,
 	FieldModel,
+	FieldKind,
 	FieldPrediction,
 	FieldPredictionName,
 	FieldFamilyPrediction,
@@ -74,6 +77,8 @@ func ValidColumn(column string) bool {
 var (
 	// DefaultAPIKeyName holds the default value on creation for the "api_key_name" field.
 	DefaultAPIKeyName string
+	// DefaultKind holds the default value on creation for the "kind" field.
+	DefaultKind string
 	// DefaultPrediction holds the default value on creation for the "prediction" field.
 	DefaultPrediction string
 	// DefaultPredictionName holds the default value on creation for the "prediction_name" field.
@@ -114,6 +119,11 @@ func ByAPIKeyName(opts ...sql.OrderTermOption) OrderOption {
 // ByModel orders the results by the model field.
 func ByModel(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldModel, opts...).ToFunc()
+}
+
+// ByKind orders the results by the kind field.
+func ByKind(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldKind, opts...).ToFunc()
 }
 
 // ByPrediction orders the results by the prediction field.

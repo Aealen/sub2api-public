@@ -157,6 +157,7 @@ func RegisterUserRoutes(
 			fingerprint.GET("/info", h.Fingerprint.GetInfo)
 			fingerprint.GET("/records", h.Fingerprint.ListRecords)
 			fingerprint.POST("/analyze", panelRateLimiter.Heavy(), h.Fingerprint.Analyze)
+			fingerprint.POST("/drawing-record", panelRateLimiter.Heavy(), h.Fingerprint.SaveDrawingRecord)
 		}
 
 		// V2 passive views require feature on + mode=v2.

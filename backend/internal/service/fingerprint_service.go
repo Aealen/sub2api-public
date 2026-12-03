@@ -122,6 +122,7 @@ func (s *FingerprintService) SaveRecord(ctx context.Context, in FingerprintRecor
 	}
 	create := s.client.FingerprintRecord.Create().
 		SetUserID(in.UserID).
+		SetKind("fingerprint").
 		SetModel(in.Model).
 		SetDecision(analysis.Decision).
 		SetPrediction(analysis.Prediction).
@@ -170,4 +171,43 @@ func analysisSnapshot(analysis *lmfpd.Analysis) (map[string]any, error) {
 		return nil, err
 	}
 	return out, nil
+}
+
+// FingerprintDrawingInput 保存一次画图检测记录所需的上下文。
+type FingerprintDrawingInput struct {
+	UserID     int64
+	APIKeyID   int64
+	APIKeyName string
+	Model      string
+	Prompt     string
+	// Output 模型生成的 HTML/SVG 源码（记录快照，前端用于缩略图渲染）。
+	Output string
+}
+
+// SaveDrawingRecord 保存一次画图检测（鹈鹕绘制）记录。
+//
+// 画图检测没有指纹排名的概念：记录以 kind=drawing 落库，结果快照保存生成
+// 的 HTML 源码与提示词，供用户回看与列表缩略图渲染。
+func (s *FingerprintService) SaveDrawingRecord(ctx context.Context, in FingerprintDrawingInput) error {
+	if s.client == nil || in.UserID <= 0 || in.Output == "" {
+		return nil
+	}
+	create := s.client.FingerprintRecord.Create().
+		SetUserID(in.UserID).
+		SetKind("drawing").
+		SetModel(in.Model).
+		SetDecision("done").
+		SetUsedOutputs(1).
+		SetTotalOutputs(1)
+	if in.APIKeyID > 0 {
+		create.SetAPIKeyID(in.APIKeyID)
+	}
+	if in.APIKeyName != "" {
+		create.SetAPIKeyName(in.APIKeyName)
+	}
+	create.SetResult(map[string]any{
+		"prompt": in.Prompt,
+		"html":   in.Output,
+	})
+	return create.Exec(ctx)
 }

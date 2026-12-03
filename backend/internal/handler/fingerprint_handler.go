@@ -141,6 +141,7 @@ func (h *FingerprintHandler) Analyze(c *gin.Context) {
 // fingerprintRecordDTO 检测记录条目（列表展示用，result 为完整分析快照）。
 type fingerprintRecordDTO struct {
 	ID               int64          `json:"id"`
+	Kind             string         `json:"kind"`
 	APIKeyName       string         `json:"api_key_name"`
 	Model            string         `json:"model"`
 	Prediction       string         `json:"prediction"`
@@ -154,6 +155,49 @@ type fingerprintRecordDTO struct {
 	Result           map[string]any `json:"result,omitempty"`
 }
 
+// fingerprintDrawingRecordRequest 画图检测记录提交体（前端生成成功后调用）。
+type fingerprintDrawingRecordRequest struct {
+	Model      string `json:"model"`
+	APIKeyID   int64  `json:"api_key_id"`
+	APIKeyName string `json:"api_key_name"`
+	Prompt     string `json:"prompt"`
+	Output     string `json:"output"`
+}
+
+// SaveDrawingRecord 保存一次画图检测（鹈鹕绘制）记录。
+// POST /api/v1/fingerprint/drawing-record
+func (h *FingerprintHandler) SaveDrawingRecord(c *gin.Context) {
+	subject, ok := middleware.GetAuthSubjectFromContext(c)
+	if !ok || subject.UserID <= 0 {
+		response.Unauthorized(c, "Authentication required")
+		return
+	}
+	var req fingerprintDrawingRecordRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		response.BadRequest(c, "invalid request body")
+		return
+	}
+	if req.Model == "" || req.Output == "" {
+		response.BadRequest(c, "model and output are required")
+		return
+	}
+	if len(req.Output) > 512*1024 {
+		response.BadRequest(c, "output too large")
+		return
+	}
+	if err := h.fingerprintService.SaveDrawingRecord(c.Request.Context(), service.FingerprintDrawingInput{
+		UserID:     subject.UserID,
+		APIKeyID:   req.APIKeyID,
+		APIKeyName: req.APIKeyName,
+		Model:      req.Model,
+		Prompt:     req.Prompt,
+		Output:     req.Output,
+	}); err != nil {
+		response.ErrorFrom(c, err)
+		return
+	}
+	response.Success(c, gin.H{"saved": true})
+}
 // ListRecords 返回当前用户最近的检测记录（新到旧，默认 20 条）。
 // GET /api/v1/fingerprint/records
 func (h *FingerprintHandler) ListRecords(c *gin.Context) {
@@ -177,6 +221,7 @@ func (h *FingerprintHandler) ListRecords(c *gin.Context) {
 	for _, r := range records {
 		dto := fingerprintRecordDTO{
 			ID:               r.ID,
+			Kind:             r.Kind,
 			APIKeyName:       r.APIKeyName,
 			Model:            r.Model,
 			Prediction:       r.Prediction,

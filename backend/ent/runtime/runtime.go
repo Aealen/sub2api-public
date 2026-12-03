@@ -1008,28 +1008,32 @@ func init() {
 	fingerprintrecordDescAPIKeyName := fingerprintrecordFields[2].Descriptor()
 	// fingerprintrecord.DefaultAPIKeyName holds the default value on creation for the api_key_name field.
 	fingerprintrecord.DefaultAPIKeyName = fingerprintrecordDescAPIKeyName.Default.(string)
+	// fingerprintrecordDescKind is the schema descriptor for kind field.
+	fingerprintrecordDescKind := fingerprintrecordFields[4].Descriptor()
+	// fingerprintrecord.DefaultKind holds the default value on creation for the kind field.
+	fingerprintrecord.DefaultKind = fingerprintrecordDescKind.Default.(string)
 	// fingerprintrecordDescPrediction is the schema descriptor for prediction field.
-	fingerprintrecordDescPrediction := fingerprintrecordFields[4].Descriptor()
+	fingerprintrecordDescPrediction := fingerprintrecordFields[5].Descriptor()
 	// fingerprintrecord.DefaultPrediction holds the default value on creation for the prediction field.
 	fingerprintrecord.DefaultPrediction = fingerprintrecordDescPrediction.Default.(string)
 	// fingerprintrecordDescPredictionName is the schema descriptor for prediction_name field.
-	fingerprintrecordDescPredictionName := fingerprintrecordFields[5].Descriptor()
+	fingerprintrecordDescPredictionName := fingerprintrecordFields[6].Descriptor()
 	// fingerprintrecord.DefaultPredictionName holds the default value on creation for the prediction_name field.
 	fingerprintrecord.DefaultPredictionName = fingerprintrecordDescPredictionName.Default.(string)
 	// fingerprintrecordDescFamilyPrediction is the schema descriptor for family_prediction field.
-	fingerprintrecordDescFamilyPrediction := fingerprintrecordFields[6].Descriptor()
+	fingerprintrecordDescFamilyPrediction := fingerprintrecordFields[7].Descriptor()
 	// fingerprintrecord.DefaultFamilyPrediction holds the default value on creation for the family_prediction field.
 	fingerprintrecord.DefaultFamilyPrediction = fingerprintrecordDescFamilyPrediction.Default.(string)
 	// fingerprintrecordDescUsedOutputs is the schema descriptor for used_outputs field.
-	fingerprintrecordDescUsedOutputs := fingerprintrecordFields[9].Descriptor()
+	fingerprintrecordDescUsedOutputs := fingerprintrecordFields[10].Descriptor()
 	// fingerprintrecord.DefaultUsedOutputs holds the default value on creation for the used_outputs field.
 	fingerprintrecord.DefaultUsedOutputs = fingerprintrecordDescUsedOutputs.Default.(int)
 	// fingerprintrecordDescTotalOutputs is the schema descriptor for total_outputs field.
-	fingerprintrecordDescTotalOutputs := fingerprintrecordFields[10].Descriptor()
+	fingerprintrecordDescTotalOutputs := fingerprintrecordFields[11].Descriptor()
 	// fingerprintrecord.DefaultTotalOutputs holds the default value on creation for the total_outputs field.
 	fingerprintrecord.DefaultTotalOutputs = fingerprintrecordDescTotalOutputs.Default.(int)
 	// fingerprintrecordDescCreatedAt is the schema descriptor for created_at field.
-	fingerprintrecordDescCreatedAt := fingerprintrecordFields[12].Descriptor()
+	fingerprintrecordDescCreatedAt := fingerprintrecordFields[13].Descriptor()
 	// fingerprintrecord.DefaultCreatedAt holds the default value on creation for the created_at field.
 	fingerprintrecord.DefaultCreatedAt = fingerprintrecordDescCreatedAt.Default.(func() time.Time)
 	groupMixin := schema.Group{}.Mixin()
