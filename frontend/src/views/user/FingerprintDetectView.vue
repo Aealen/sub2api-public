@@ -147,7 +147,7 @@
 
         <p v-if="keyLoadError" class="mt-3 text-sm text-red-600 dark:text-red-400">{{ keyLoadError }}</p>
 
-        <div class="mt-4 space-y-1.5 border-t border-gray-100 pt-3 dark:border-gray-800">
+        <div v-if="mode === 'fingerprint'" class="mt-4 space-y-1.5 border-t border-gray-100 pt-3 dark:border-gray-800">
           <p class="text-xs leading-relaxed text-gray-500 dark:text-gray-400">
             {{ t('fingerprint.algorithmNote') }}
             <a
