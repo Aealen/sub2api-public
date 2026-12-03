@@ -49,6 +49,7 @@ export default {
     usedOutputs: 'Valid samples {count} / {total}',
     loadFailed: 'Detection failed',
     failed: 'Request failed: {message}',
-    signature: 'Detection powered by the open-source project lm-detector (Ikaleio, MIT licensed)'
+    signature: 'Detection powered by the open-source project lm-detector (Ikaleio, MIT licensed)',
+    algorithmNote: 'Detection is powered by the open-source lm-detector project (Ikaleio, MIT licensed). The source code is fully public and verifiable:'
   }
 }

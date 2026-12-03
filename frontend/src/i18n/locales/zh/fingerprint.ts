@@ -49,6 +49,7 @@ export default {
     usedOutputs: '有效样本 {count} / {total}',
     loadFailed: '检测失败',
     failed: '调用失败：{message}',
-    signature: '检测能力基于开源项目 lm-detector（Ikaleio，MIT 许可）'
+    signature: '检测能力基于开源项目 lm-detector（Ikaleio，MIT 许可）',
+    algorithmNote: '检测算法基于开源项目 lm-detector（Ikaleio，MIT 许可），源码完全公开，可自行核查：'
   }
 }

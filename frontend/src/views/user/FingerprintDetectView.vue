@@ -63,6 +63,16 @@
         <p v-if="keyLoadError" class="mt-3 text-sm text-red-600 dark:text-red-400">{{ keyLoadError }}</p>
 
         <div class="mt-4 space-y-1.5 border-t border-gray-100 pt-3 dark:border-gray-800">
+          <p class="text-xs leading-relaxed text-gray-500 dark:text-gray-400">
+            {{ t('fingerprint.algorithmNote') }}
+            <a
+              href="https://github.com/Ikaleio/lm-detector"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="font-medium text-indigo-600 hover:underline dark:text-indigo-400"
+              data-test="fingerprint-algorithm-link"
+            >github.com/Ikaleio/lm-detector</a>
+          </p>
           <p class="text-xs leading-relaxed text-amber-600 dark:text-amber-400">
             {{ t('fingerprint.costHint') }}
           </p>
@@ -245,10 +255,6 @@
           {{ t('fingerprint.retry') }}
         </button>
       </div>
-
-      <p class="pb-4 text-center text-xs text-gray-300 dark:text-gray-600">
-        {{ t('fingerprint.signature') }}
-      </p>
     </div>
   </AppLayout>
 </template>
