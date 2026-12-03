@@ -566,7 +566,7 @@
 
         <div v-else-if="drawingHtml" class="mt-4" data-test="drawing-result">
           <div
-            class="drawing-frame h-96 w-full rounded-md border border-gray-200 bg-white dark:border-gray-700"
+            class="drawing-frame-lg w-full rounded-md border border-gray-200 dark:border-gray-700"
           >
             <iframe :srcdoc="drawingFitHtml(drawingHtml)" sandbox="allow-scripts" title="drawing-result" />
           </div>
@@ -935,7 +935,7 @@
                     <template v-if="r.kind === 'drawing'">
                       <div
                         v-if="drawingPreviewHtml(r)"
-                        class="drawing-frame h-72 w-full rounded border border-gray-200 bg-white dark:border-gray-700"
+                        class="drawing-frame-lg w-full rounded border border-gray-200 dark:border-gray-700"
                       >
                         <iframe
                           :srcdoc="drawingFitHtml(drawingPreviewHtml(r))"
@@ -1791,12 +1791,9 @@ function reset(): void {
 }
 
 /*
- * 画图结果容器：iframe 以 4 倍虚拟视口渲染，再用 transform 缩回容器尺寸。
- *
- * 模型产出的 HTML 有两类：纯 SVG 图形（矢量自适应，任意视口都对）与完整页面
- * （大标题/说明文字/背景装饰）。后者在缩略图尺寸下会只显示标题区，正文图形被
- * overflow 裁掉。放大虚拟视口后，页面按接近桌面浏览器的宽度布局，再整体缩放到
- * 容器大小，两类产出都能看到全貌；纯 SVG 因是矢量，缩放后观感不变。
+ * 画图结果容器（小缩略图：气泡与记录列表）。
+ * iframe 以 4 倍虚拟视口渲染，再用 transform 缩回容器尺寸，保证页面型产出
+ * 也能看到全貌；纯 SVG 是矢量，缩放后观感不变。
  */
 .drawing-frame {
   position: relative;
@@ -1811,5 +1808,29 @@ function reset(): void {
   border: 0;
   transform: scale(0.25);
   transform-origin: 0 0;
+}
+
+/*
+ * 画图结果容器（大视图：绘制结果与记录展开）。
+ * 按标准桌面视口 1280x800 渲染，再按容器宽度等比缩放，并用 aspect-ratio
+ * 让容器比例与视口一致——内容完整可见、不留大片空白。
+ * 容器查询单位 100cqw 取容器宽度，除以 1280px 得到缩放比。
+ */
+.drawing-frame-lg {
+  container-type: inline-size;
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 16 / 10;
+  background: #fff;
+}
+.drawing-frame-lg > iframe {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1280px;
+  height: 800px;
+  border: 0;
+  transform-origin: top left;
+  transform: scale(calc(100cqw / 1280px));
 }
 </style>
