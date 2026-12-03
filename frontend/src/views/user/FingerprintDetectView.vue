@@ -317,7 +317,12 @@
       </div>
 
       <!-- 结果区 -->
-      <div v-if="mode === 'fingerprint' && analysis" class="card p-5" data-test="fingerprint-result">
+      <div
+        v-if="mode === 'fingerprint' && analysis"
+        ref="resultCardRef"
+        class="card p-5"
+        data-test="fingerprint-result"
+      >
         <!-- 不可评分 -->
         <template v-if="!hasRanking">
           <h2 class="text-base font-semibold text-gray-900 dark:text-gray-100">
@@ -512,6 +517,7 @@
       <!-- 画图检测：绘制结果 -->
       <div
         v-if="mode === 'drawing' && (drawingPhase === 'running' || drawingHtml || drawingError)"
+        ref="drawingPanelRef"
         class="card p-5"
         data-test="drawing-result-panel"
       >
@@ -972,7 +978,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, nextTick, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AppLayout from '@/components/layout/AppLayout.vue'
 import Select from '@/components/common/Select.vue'
@@ -1063,6 +1069,29 @@ interface OverviewTip {
   pinned: boolean
 }
 const overviewTip = ref<OverviewTip | null>(null)
+
+// 检测完成提示：滚动到结果卡 + 光晕闪烁
+const resultCardRef = ref<HTMLElement | null>(null)
+const drawingPanelRef = ref<HTMLElement | null>(null)
+let resultFlashTimer: ReturnType<typeof setTimeout> | null = null
+
+// highlightResult 检测完成后滚动到结果区并短暂高亮，避免用户错过完成状态。
+// 直接操作 DOM class + CSS 动画（响应式绑定存在渲染时序竞态，且 rAF 在后台页会被暂停）。
+function highlightResult(kind: 'fingerprint' | 'drawing'): void {
+  nextTick(() => {
+    const el = kind === 'drawing' ? drawingPanelRef.value : resultCardRef.value
+    if (!el) return
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    el.classList.remove('result-flash-on')
+    // 强制 reflow 以便重复检测时可重新触发动画
+    void el.offsetWidth
+    el.classList.add('result-flash-on')
+    if (resultFlashTimer) clearTimeout(resultFlashTimer)
+    resultFlashTimer = setTimeout(() => {
+      el.classList.remove('result-flash-on')
+    }, 2800)
+  })
+}
 
 let abortController: AbortController | null = null
 
@@ -1257,6 +1286,7 @@ async function startDrawing(): Promise<void> {
     }
     drawingHtml.value = html
     drawingPhase.value = 'done'
+    highlightResult('drawing')
     fingerprintAPI
       .saveDrawingRecord({ model, api_key_id: key.id, api_key_name: key.name, prompt: DRAWING_PROMPT, output: html })
       .then(() => loadRecords())
@@ -1266,6 +1296,7 @@ async function startDrawing(): Promise<void> {
     const message = err instanceof Error ? err.message : String(err)
     drawingError.value = t('fingerprint.failed', { message })
     drawingPhase.value = 'done'
+    highlightResult('drawing')
     // 失败同样落库（用于全站健康度判断）
     fingerprintAPI
       .saveDrawingRecord({ model, api_key_id: key.id, api_key_name: key.name, prompt: DRAWING_PROMPT, output: '', error: message })
@@ -1606,6 +1637,7 @@ async function startDetection(): Promise<void> {
     if (!abortController) return // 检测中用户已停止，丢弃结果
     analysis.value = result
     phase.value = 'done'
+    highlightResult('fingerprint')
     // 记录已由后端保存，刷新列表
     loadRecords().catch(() => {})
   } catch (err) {
@@ -1665,6 +1697,23 @@ function reset(): void {
     );
   background-size: 8px 8px;
   background-position: 0 0, 4px 4px;
+}
+
+/* 检测完成高亮：紫色光晕闪烁两轮 */
+.result-flash-on {
+  animation: resultFlash 1.3s ease-in-out 2;
+}
+
+@keyframes resultFlash {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(139, 92, 246, 0);
+  }
+  50% {
+    box-shadow:
+      0 0 0 4px rgba(139, 92, 246, 0.6),
+      0 0 40px rgba(139, 92, 246, 0.35);
+  }
 }
 
 /* 取样中文字：白色光晕，压住流动字符底 */
