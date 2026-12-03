@@ -98,9 +98,26 @@
             <span class="text-sm font-semibold text-gray-900 dark:text-gray-100">
               {{ t('fingerprint.sample') }} {{ i + 1 }}
             </span>
-            <span class="rounded-full px-2 py-0.5 text-xs" :class="sampleStateClass(sample.state)">
-              {{ sampleStateText(sample.state) }}
-            </span>
+            <div class="flex items-center gap-1.5">
+              <button
+                v-if="phase === 'idle' && sample.prompt"
+                class="rounded p-1 text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-600 dark:hover:bg-gray-800 dark:hover:text-gray-300"
+                :title="t('fingerprint.refreshPrompt')"
+                :data-test="`fingerprint-refresh-${i}`"
+                @click="refreshSample(i)"
+              >
+                <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
+                  />
+                </svg>
+              </button>
+              <span class="rounded-full px-2 py-0.5 text-xs" :class="sampleStateClass(sample.state)">
+                {{ sampleStateText(sample.state) }}
+              </span>
+            </div>
           </div>
 
           <!-- 提示词 -->
@@ -152,9 +169,25 @@
               </div>
               <div
                 v-else-if="sample.state === 'running'"
-                class="flex h-full min-h-40 items-center justify-center text-sm text-gray-400 dark:text-gray-500"
+                class="relative h-full min-h-40 overflow-hidden rounded bg-slate-950"
               >
-                {{ t('fingerprint.sampleRunning') }}
+                <NeonGlyphs
+                  :colors="neonColors"
+                  characters="0123456789#$%&amp;*+=&lt;&gt;"
+                  :cell-size="14"
+                  :density="0.22"
+                  :glow="1.1"
+                  :speed="0.22"
+                  :brightness="1.15"
+                  :mouse-interaction="false"
+                  :burst-on-click="false"
+                  :dpr="1.5"
+                />
+                <div class="absolute inset-0 flex items-center justify-center">
+                  <span class="neon-loading-text text-sm font-medium text-white/90">
+                    {{ t('fingerprint.sampleRunning') }}
+                  </span>
+                </div>
               </div>
               <pre
                 v-else-if="sample.text"
@@ -320,6 +353,7 @@ import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AppLayout from '@/components/layout/AppLayout.vue'
 import Select from '@/components/common/Select.vue'
+import NeonGlyphs from '@/components/fingerprint/NeonGlyphs.vue'
 import { keysAPI } from '@/api/keys'
 import type { ApiKey } from '@/types'
 import {
@@ -331,12 +365,16 @@ import {
 
 const { t } = useI18n()
 
+// NeonGlyphs 霓虹字符配色（aowu 紫系 + 青粉点缀，取样中动态底）
+const neonColors = ['#a78bfa', '#c084fc', '#f0abfc', '#818cf8', '#22d3ee']
+
 // ---------- 状态 ----------
 type Phase = 'idle' | 'running' | 'analyzing' | 'done'
 
 interface SampleState {
   state: 'waiting' | 'running' | 'done' | 'failed'
   prompt: string
+  expectedCount: number
   text: string
   error?: string
   expanded: boolean
@@ -463,6 +501,11 @@ onMounted(async () => {
       // 数据版本仅展示用途，加载失败不阻塞页面
     })
 
+  // 预生成一轮挑战，进页面即可看到提示词并可按需换题
+  loadChallenges().catch((err) => {
+    console.error('preload challenges failed', err)
+  })
+
   try {
     const page = await keysAPI.list(1, 100, { status: 'active' })
     keys.value = page.items || []
@@ -501,27 +544,70 @@ async function onKeyChange(keyId: number | string | boolean | null): Promise<voi
   }
 }
 
+// ---------- 挑战准备 ----------
+// loadChallenges 生成一轮新挑战并铺到三张样本卡（预生成，供用户先看/换题）。
+async function loadChallenges(): Promise<void> {
+  const challenges = await fingerprintAPI.getChallenges(3)
+  samples.value = challenges.map((c) => ({
+    state: 'waiting' as const,
+    prompt: c.prompt,
+    expectedCount: c.expected_count,
+    text: '',
+    expanded: false
+  }))
+}
+
+// refreshSample 换一条提示词（仅待检测时可用，随机语言与期望个数都会变化）。
+async function refreshSample(index: number): Promise<void> {
+  if (phase.value !== 'idle') return
+  try {
+    const [challenge] = await fingerprintAPI.getChallenges(1)
+    if (!challenge) return
+    samples.value[index] = {
+      state: 'waiting',
+      prompt: challenge.prompt,
+      expectedCount: challenge.expected_count,
+      text: '',
+      expanded: false
+    }
+  } catch (err) {
+    console.error('refresh challenge failed', err)
+  }
+}
+
 // ---------- 检测流程 ----------
 async function startDetection(): Promise<void> {
   const key = activeKey.value
   const model = selectedModel.value
   if (!key?.key || !model) return
 
-  reset()
-  requestedModel.value = model
-  phase.value = 'running'
-  samples.value = Array.from({ length: 3 }, () => ({ state: 'waiting' as const, prompt: '', text: '', expanded: false }))
+  // 保留当前展示的提示词；若尚未生成（预生成失败）先补一轮
+  if (samples.value.length !== 3 || samples.value.some((s) => !s.prompt)) {
+    try {
+      await loadChallenges()
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err)
+      fatalError.value = t('fingerprint.failed', { message })
+      return
+    }
+  }
+
   abortController = new AbortController()
+  requestedModel.value = model
+  analysis.value = null
+  fatalError.value = ''
+  // 状态复位，提示词保留（用户看过的题就是真正要跑的题）
+  samples.value = samples.value.map((s) => ({
+    ...s,
+    state: 'waiting' as const,
+    text: '',
+    error: undefined,
+    expanded: false
+  }))
+  const challenges = samples.value.map((s) => ({ prompt: s.prompt, expected_count: s.expectedCount }))
+  phase.value = 'running'
 
   try {
-    const challenges = await fingerprintAPI.getChallenges()
-    if (phase.value !== 'running') return
-
-    // 挑战到位后填充提示词（每道独立随机语言模板）
-    challenges.forEach((challenge, i) => {
-      if (samples.value[i]) samples.value[i].prompt = challenge.prompt
-    })
-
     // 3 条挑战并行直调网关（用户密钥计费）
     const replies = await Promise.allSettled(
       challenges.map((challenge, i) => {
@@ -567,7 +653,13 @@ function stopDetection(): void {
   abortController?.abort()
   abortController = null
   phase.value = 'idle'
-  samples.value = []
+  // 保留提示词，恢复为待检测态
+  samples.value = samples.value.map((s) => ({
+    ...s,
+    state: 'waiting' as const,
+    text: '',
+    error: undefined
+  }))
   analysis.value = null
   fatalError.value = ''
 }
@@ -576,9 +668,13 @@ function reset(): void {
   abortController?.abort()
   abortController = null
   phase.value = 'idle'
-  samples.value = []
   analysis.value = null
   fatalError.value = ''
+  samples.value = []
+  // 新一轮检测换一批新挑战
+  loadChallenges().catch((err) => {
+    console.error('load challenges failed', err)
+  })
 }
 </script>
 
@@ -602,5 +698,12 @@ function reset(): void {
     );
   background-size: 8px 8px;
   background-position: 0 0, 4px 4px;
+}
+
+/* 取样中文字：轻微霓虹光晕，压住流动字符底 */
+.neon-loading-text {
+  text-shadow:
+    0 0 8px rgba(167, 139, 250, 0.9),
+    0 0 20px rgba(192, 132, 252, 0.55);
 }
 </style>
