@@ -565,13 +565,10 @@
         </div>
 
         <div v-else-if="drawingHtml" class="mt-4" data-test="drawing-result">
-          <div class="overflow-hidden rounded-md border border-gray-200 bg-white dark:border-gray-700">
-            <iframe
-              class="h-96 w-full"
-              :srcdoc="drawingFitHtml(drawingHtml)"
-              sandbox="allow-scripts"
-              title="drawing-result"
-            />
+          <div
+            class="drawing-frame h-96 w-full rounded-md border border-gray-200 bg-white dark:border-gray-700"
+          >
+            <iframe :srcdoc="drawingFitHtml(drawingHtml)" sandbox="allow-scripts" title="drawing-result" />
           </div>
           <button
             class="mt-2 text-xs text-indigo-600 hover:underline dark:text-indigo-400"
@@ -771,13 +768,12 @@
               <p class="mb-1.5 text-[10px] font-medium uppercase tracking-wide text-gray-400 dark:text-gray-500">
                 {{ t('fingerprint.overviewDrawingLabel') }}
               </p>
-              <iframe
+              <div
                 v-if="overviewTip.record.result?.html"
-                class="h-36 w-full rounded border border-gray-200 bg-white dark:border-gray-700"
-                :srcdoc="drawingThumbHtml(overviewTip.record)"
-                sandbox="allow-scripts"
-                title="overview-drawing"
-              />
+                class="drawing-frame h-36 w-full rounded border border-gray-200 bg-white dark:border-gray-700"
+              >
+                <iframe :srcdoc="drawingThumbHtml(overviewTip.record)" sandbox="allow-scripts" title="overview-drawing" />
+              </div>
               <p v-else class="text-rose-500 dark:text-rose-400">
                 {{ overviewTip.record.result?.error || t('fingerprint.sampleFailed') }}
               </p>
@@ -905,14 +901,12 @@
                   </td>
                   <td class="py-2 pr-3 text-gray-900 dark:text-gray-100">{{ r.model }}</td>
                   <td class="py-2 pr-3">
-                    <iframe
+                    <div
                       v-if="r.kind === 'drawing' && drawingPreviewHtml(r)"
-                      class="h-20 w-36 rounded border border-gray-200 bg-white dark:border-gray-700"
-                      :srcdoc="drawingThumbHtml(r)"
-                      sandbox="allow-scripts"
-                      loading="lazy"
-                      title="drawing-preview"
-                    />
+                      class="drawing-frame h-20 w-36 rounded border border-gray-200 bg-white dark:border-gray-700"
+                    >
+                      <iframe :srcdoc="drawingThumbHtml(r)" sandbox="allow-scripts" loading="lazy" title="drawing-preview" />
+                    </div>
                     <template v-else>
                       <span v-if="!r.prediction" class="text-gray-400">-</span>
                       <span v-else :class="matchTextClass(matchState(r))">
@@ -939,13 +933,16 @@
                 <tr v-if="expandedRecordId === r.id" class="border-b border-gray-100 dark:border-gray-800">
                   <td colspan="8" class="py-3">
                     <template v-if="r.kind === 'drawing'">
-                      <iframe
+                      <div
                         v-if="drawingPreviewHtml(r)"
-                        class="h-72 w-full rounded border border-gray-200 bg-white dark:border-gray-700"
-                        :srcdoc="drawingFitHtml(drawingPreviewHtml(r))"
-                        sandbox="allow-scripts"
-                        title="drawing-preview-large"
-                      />
+                        class="drawing-frame h-72 w-full rounded border border-gray-200 bg-white dark:border-gray-700"
+                      >
+                        <iframe
+                          :srcdoc="drawingFitHtml(drawingPreviewHtml(r))"
+                          sandbox="allow-scripts"
+                          title="drawing-preview-large"
+                        />
+                      </div>
                       <p class="mt-2 text-xs text-gray-400 dark:text-gray-500">
                         {{ t('fingerprint.promptLabel') }}: {{ r.result?.prompt }}
                       </p>
@@ -1770,5 +1767,28 @@ function reset(): void {
   text-shadow:
     0 0 8px rgba(255, 255, 255, 0.9),
     0 0 20px rgba(229, 231, 235, 0.55);
+}
+
+/*
+ * 画图结果容器：iframe 以 4 倍虚拟视口渲染，再用 transform 缩回容器尺寸。
+ *
+ * 模型产出的 HTML 有两类：纯 SVG 图形（矢量自适应，任意视口都对）与完整页面
+ * （大标题/说明文字/背景装饰）。后者在缩略图尺寸下会只显示标题区，正文图形被
+ * overflow 裁掉。放大虚拟视口后，页面按接近桌面浏览器的宽度布局，再整体缩放到
+ * 容器大小，两类产出都能看到全貌；纯 SVG 因是矢量，缩放后观感不变。
+ */
+.drawing-frame {
+  position: relative;
+  overflow: hidden;
+}
+.drawing-frame > iframe {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 400%;
+  height: 400%;
+  border: 0;
+  transform: scale(0.25);
+  transform-origin: 0 0;
 }
 </style>
