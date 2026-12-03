@@ -62,11 +62,37 @@
             </svg>
             {{ t('fingerprint.tabDrawing') }}
           </button>
+          <button
+            class="group flex items-center gap-1.5 rounded-lg px-4 py-1.5 text-sm font-medium transition-all duration-200"
+            :class="
+              mode === 'overview'
+                ? 'bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white shadow-md shadow-violet-500/25'
+                : 'text-gray-500 hover:bg-white hover:text-gray-700 dark:text-gray-400 dark:hover:bg-gray-700/60 dark:hover:text-gray-200'
+            "
+            data-test="fingerprint-tab-overview"
+            @click="switchMode('overview')"
+          >
+            <svg
+              class="h-4 w-4"
+              :class="mode === 'overview' ? 'text-white' : 'text-gray-400 group-hover:text-gray-500 dark:group-hover:text-gray-300'"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              stroke-width="1.8"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z"
+              />
+            </svg>
+            {{ t('fingerprint.tabOverview') }}
+          </button>
         </div>
       </div>
 
       <!-- 配置区 -->
-      <div class="card p-5">
+      <div v-if="mode !== 'overview'" class="card p-5">
         <div class="grid gap-4 sm:grid-cols-2">
           <div class="space-y-1.5">
             <label class="text-sm font-medium text-gray-700 dark:text-gray-300">
@@ -546,8 +572,125 @@
         </div>
       </div>
 
+      <!-- 全站记录概览（按分组聚合的检测条带） -->
+      <div v-if="mode === 'overview'" class="space-y-4" data-test="overview-panel">
+        <div
+          v-if="overviewLoading && !overviewGroups.length"
+          class="card p-8 text-center text-sm text-gray-400 dark:text-gray-500"
+        >
+          {{ t('fingerprint.recordsLoading') }}
+        </div>
+        <div
+          v-else-if="!overviewGroups.length"
+          class="card p-8 text-center text-sm text-gray-400 dark:text-gray-500"
+        >
+          {{ t('fingerprint.overviewEmpty') }}
+        </div>
+        <div v-for="g in overviewGroups" :key="g.group_id" class="card p-5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <h3 class="text-sm font-semibold text-gray-900 dark:text-gray-100">{{ g.group_name }}</h3>
+              <span
+                class="rounded-full bg-gray-100 px-2 py-0.5 text-xs text-gray-500 dark:bg-gray-800 dark:text-gray-400"
+              >
+                {{ t('fingerprint.overviewCount', { count: g.records.length }) }}
+              </span>
+            </div>
+            <div class="flex items-center gap-3 text-[11px] text-gray-400 dark:text-gray-500">
+              <span class="inline-flex items-center gap-1">
+                <span class="h-2 w-2 rounded-sm bg-emerald-500" />{{ t('fingerprint.legendGood') }}
+              </span>
+              <span class="inline-flex items-center gap-1">
+                <span class="h-2 w-2 rounded-sm bg-amber-400" />{{ t('fingerprint.legendWarn') }}
+              </span>
+              <span class="inline-flex items-center gap-1">
+                <span class="h-2 w-2 rounded-sm bg-rose-500" />{{ t('fingerprint.legendBad') }}
+              </span>
+            </div>
+          </div>
+          <div class="mt-3 overflow-x-auto pb-1">
+            <div class="flex items-end gap-1" data-test="overview-bars">
+              <div
+                v-for="r in overviewOrder(g.records)"
+                :key="r.id"
+                class="w-2.5 flex-shrink-0 cursor-pointer rounded-sm transition-transform duration-150 ease-out hover:scale-y-125 hover:brightness-110"
+                :class="[barClass(r), r.kind === 'drawing' ? 'h-7' : 'h-10']"
+                @mouseenter="showOverviewTip($event, r)"
+                @mouseleave="hideOverviewTip"
+                @click="toggleOverviewPin($event, r)"
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 检测点气泡（hover 预览 / 点击固定） -->
+      <Teleport to="body">
+        <div
+          v-if="overviewTip"
+          class="fixed z-[80] -translate-x-1/2 -translate-y-full pb-2"
+          :style="{ left: overviewTip.x + 'px', top: overviewTip.y + 'px' }"
+          @mouseleave="overviewTip && !overviewTip.pinned && (overviewTip = null)"
+        >
+          <div
+            class="w-64 rounded-lg border border-gray-200 bg-white p-3 text-xs shadow-xl dark:border-gray-700 dark:bg-gray-900"
+          >
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-medium text-gray-900 dark:text-white">
+                {{ formatRecordTime(overviewTip.record.created_at) }}
+              </span>
+              <span
+                class="rounded-full px-1.5 py-0.5 text-[10px]"
+                :class="
+                  overviewTip.record.kind === 'drawing'
+                    ? 'bg-indigo-50 text-indigo-500 dark:bg-indigo-900/40 dark:text-indigo-300'
+                    : 'bg-gray-100 text-gray-500 dark:bg-gray-800 dark:text-gray-400'
+                "
+              >
+                {{
+                  overviewTip.record.kind === 'drawing'
+                    ? t('fingerprint.recordsKindDrawing')
+                    : t('fingerprint.recordsKindFingerprint')
+                }}
+              </span>
+            </div>
+            <p class="mt-1 text-gray-500 dark:text-gray-400">{{ overviewTip.record.model }}</p>
+            <template v-if="overviewTip.record.kind === 'drawing'">
+              <iframe
+                v-if="overviewTip.record.result?.html"
+                class="mt-2 h-32 w-full rounded border border-gray-200 bg-white dark:border-gray-700"
+                :srcdoc="drawingThumbHtml(overviewTip.record)"
+                sandbox="allow-scripts"
+                title="overview-drawing"
+              />
+              <p v-else class="mt-2 text-rose-500 dark:text-rose-400">
+                {{ overviewTip.record.result?.error || t('fingerprint.sampleFailed') }}
+              </p>
+            </template>
+            <template v-else>
+              <p class="mt-1">
+                <span class="text-gray-400">→ </span>
+                <span
+                  :class="
+                    recordMatches(overviewTip.record)
+                      ? 'text-emerald-600 dark:text-emerald-400'
+                      : 'text-amber-600 dark:text-amber-400'
+                  "
+                >
+                  {{ overviewTip.record.prediction_name || overviewTip.record.prediction || '-' }}
+                </span>
+              </p>
+              <p class="mt-1 text-gray-500 dark:text-gray-400">
+                {{ t('fingerprint.probability') }} {{ overviewProbability(overviewTip.record) }} ·
+                {{ overviewTip.record.used_outputs }}/{{ overviewTip.record.total_outputs }}
+              </p>
+            </template>
+          </div>
+        </div>
+      </Teleport>
+
       <!-- 检测记录 -->
-      <div class="card p-5" data-test="fingerprint-records">
+      <div v-if="mode !== 'overview'" class="card p-5" data-test="fingerprint-records">
         <div class="flex items-center justify-between">
           <h2 class="text-base font-semibold text-gray-900 dark:text-gray-100">
             {{ t('fingerprint.recordsTitle') }}
@@ -711,7 +854,8 @@ import {
   callChatCompletionStream,
   listGatewayModels,
   type FingerprintAnalysis,
-  type FingerprintRecord
+  type FingerprintRecord,
+  type FingerprintOverviewGroup
 } from '@/api/fingerprint'
 
 const { t } = useI18n()
@@ -766,7 +910,7 @@ const recordsLoading = ref(false)
 const expandedRecordId = ref<number | null>(null)
 
 // 视图模式：指纹检测 / 画图检测
-const mode = ref<'fingerprint' | 'drawing'>('fingerprint')
+const mode = ref<'fingerprint' | 'drawing' | 'overview'>('fingerprint')
 
 // 画图检测状态
 const drawingPhase = ref<'idle' | 'running' | 'done'>('idle')
@@ -777,6 +921,17 @@ const drawingShowCode = ref(false)
 const drawingCopied = ref(false)
 const drawingPromptExpanded = ref(false)
 let drawingAbort: AbortController | null = null
+
+// 全站检测记录（按分组聚合）
+const overviewGroups = ref<FingerprintOverviewGroup[]>([])
+const overviewLoading = ref(false)
+interface OverviewTip {
+  record: FingerprintRecord
+  x: number
+  y: number
+  pinned: boolean
+}
+const overviewTip = ref<OverviewTip | null>(null)
 
 let abortController: AbortController | null = null
 
@@ -936,9 +1091,12 @@ async function onKeyChange(keyId: number | string | boolean | null): Promise<voi
 }
 
 // ---------- 视图切换 / 画图检测 ----------
-function switchMode(next: 'fingerprint' | 'drawing'): void {
-  if (phase.value !== 'idle' || drawingPhase.value === 'running') return
+function switchMode(next: 'fingerprint' | 'drawing' | 'overview'): void {
+  if ((phase.value !== 'idle' || drawingPhase.value === 'running') && next !== 'overview') return
   mode.value = next
+  if (next === 'overview') {
+    loadOverview().catch((err) => console.error('load overview failed', err))
+  }
 }
 
 const canDraw = computed(
@@ -977,6 +1135,11 @@ async function startDrawing(): Promise<void> {
     const message = err instanceof Error ? err.message : String(err)
     drawingError.value = t('fingerprint.failed', { message })
     drawingPhase.value = 'done'
+    // 失败同样落库（用于全站健康度判断）
+    fingerprintAPI
+      .saveDrawingRecord({ model, api_key_id: key.id, api_key_name: key.name, prompt: DRAWING_PROMPT, output: '', error: message })
+      .then(() => loadRecords())
+      .catch(() => {})
   }
 }
 
@@ -1006,6 +1169,56 @@ async function copyDrawingPrompt(): Promise<void> {
   } catch {
     // 剪贴板不可用时静默忽略
   }
+}
+
+// ---------- 全站记录概览 ----------
+async function loadOverview(): Promise<void> {
+  overviewLoading.value = true
+  try {
+    overviewGroups.value = await fingerprintAPI.getOverview(120)
+  } finally {
+    overviewLoading.value = false
+  }
+}
+
+// barClass 条带颜色：指纹按概率分级（>=98% 绿 / 95~98% 黄 / <95% 红），
+// 画图按成败（成功绿 / 失败红），无结果灰。
+function barClass(r: FingerprintRecord): string {
+  if (r.kind === 'drawing') {
+    return r.decision === 'done' ? 'bg-emerald-500' : 'bg-rose-500'
+  }
+  if (!r.prediction) return 'bg-gray-400 dark:bg-gray-600'
+  const p = r.probability ?? 0
+  if (p >= 0.98) return 'bg-emerald-500'
+  if (p >= 0.95) return 'bg-amber-400'
+  return 'bg-rose-500'
+}
+
+// overviewOrder 组内记录按时间正序展示（左旧右新，像贡献图）。
+function overviewOrder(records: FingerprintRecord[]): FingerprintRecord[] {
+  return [...records].reverse()
+}
+
+function showOverviewTip(event: MouseEvent, r: FingerprintRecord, pinned = false): void {
+  const rect = (event.currentTarget as HTMLElement).getBoundingClientRect()
+  overviewTip.value = { record: r, x: rect.left + rect.width / 2, y: rect.top, pinned }
+}
+
+function hideOverviewTip(): void {
+  if (overviewTip.value && !overviewTip.value.pinned) overviewTip.value = null
+}
+
+function toggleOverviewPin(event: MouseEvent, r: FingerprintRecord): void {
+  const current = overviewTip.value
+  if (current && current.pinned && current.record.id === r.id) {
+    overviewTip.value = null
+    return
+  }
+  showOverviewTip(event, r, true)
+}
+
+function overviewProbability(r: FingerprintRecord): string {
+  return r.probability == null ? '-' : `${Math.round(r.probability * 100)}%`
 }
 
 // ---------- 检测记录 ----------

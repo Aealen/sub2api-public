@@ -155,13 +155,15 @@ type fingerprintRecordDTO struct {
 	Result           map[string]any `json:"result,omitempty"`
 }
 
-// fingerprintDrawingRecordRequest 画图检测记录提交体（前端生成成功后调用）。
+// fingerprintDrawingRecordRequest 画图检测记录提交体（前端生成成功/失败后调用）。
 type fingerprintDrawingRecordRequest struct {
 	Model      string `json:"model"`
 	APIKeyID   int64  `json:"api_key_id"`
 	APIKeyName string `json:"api_key_name"`
 	Prompt     string `json:"prompt"`
 	Output     string `json:"output"`
+	// Error 画图失败原因（成功为空）；失败记录同样落库用于健康度判断。
+	Error string `json:"error"`
 }
 
 // SaveDrawingRecord 保存一次画图检测（鹈鹕绘制）记录。
@@ -177,8 +179,8 @@ func (h *FingerprintHandler) SaveDrawingRecord(c *gin.Context) {
 		response.BadRequest(c, "invalid request body")
 		return
 	}
-	if req.Model == "" || req.Output == "" {
-		response.BadRequest(c, "model and output are required")
+	if req.Model == "" || (req.Output == "" && req.Error == "") {
+		response.BadRequest(c, "model and output/error are required")
 		return
 	}
 	if len(req.Output) > 512*1024 {
@@ -192,12 +194,73 @@ func (h *FingerprintHandler) SaveDrawingRecord(c *gin.Context) {
 		Model:      req.Model,
 		Prompt:     req.Prompt,
 		Output:     req.Output,
+		Error:      req.Error,
 	}); err != nil {
 		response.ErrorFrom(c, err)
 		return
 	}
 	response.Success(c, gin.H{"saved": true})
 }
+
+// fingerprintOverviewGroupDTO 全站记录按分组聚合的条目。
+type fingerprintOverviewGroupDTO struct {
+	GroupID   int64                  `json:"group_id"`
+	GroupName string                 `json:"group_name"`
+	Records   []fingerprintRecordDTO `json:"records"`
+}
+
+// ListOverview 返回全站最近的检测记录（按分组聚合，供健康度概览）。
+// 全站视图不返回密钥名称（脱敏），只暴露分组、模型与结果。
+// GET /api/v1/fingerprint/overview
+func (h *FingerprintHandler) ListOverview(c *gin.Context) {
+	if _, ok := middleware.GetAuthSubjectFromContext(c); !ok {
+		response.Unauthorized(c, "Authentication required")
+		return
+	}
+	limit := 120
+	if raw := c.Query("limit"); raw != "" {
+		if n, err := strconv.Atoi(raw); err == nil && n > 0 && n <= 300 {
+			limit = n
+		}
+	}
+	groups, err := h.fingerprintService.ListOverview(c.Request.Context(), limit)
+	if err != nil {
+		response.ErrorFrom(c, err)
+		return
+	}
+	out := make([]fingerprintOverviewGroupDTO, 0, len(groups))
+	for _, g := range groups {
+		records := make([]fingerprintRecordDTO, 0, len(g.Records))
+		for _, r := range g.Records {
+			dto := fingerprintRecordDTO{
+				ID:               r.ID,
+				Kind:             r.Kind,
+				Model:            r.Model,
+				Prediction:       r.Prediction,
+				PredictionName:   r.PredictionName,
+				FamilyPrediction: r.FamilyPrediction,
+				Decision:         r.Decision,
+				UsedOutputs:      r.UsedOutputs,
+				TotalOutputs:     r.TotalOutputs,
+				CreatedAt:        r.CreatedAt,
+			}
+			if r.Probability != nil {
+				dto.Probability = r.Probability
+			}
+			if r.Result != nil {
+				dto.Result = r.Result
+			}
+			records = append(records, dto)
+		}
+		out = append(out, fingerprintOverviewGroupDTO{
+			GroupID:   g.GroupID,
+			GroupName: g.GroupName,
+			Records:   records,
+		})
+	}
+	response.Success(c, out)
+}
+
 // ListRecords 返回当前用户最近的检测记录（新到旧，默认 20 条）。
 // GET /api/v1/fingerprint/records
 func (h *FingerprintHandler) ListRecords(c *gin.Context) {

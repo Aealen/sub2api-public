@@ -11,7 +11,9 @@ import (
 	lmfpd "github.com/Ikaleio/lm-detector/sdk/go"
 
 	"github.com/Wei-Shaw/sub2api/ent"
+	"github.com/Wei-Shaw/sub2api/ent/apikey"
 	"github.com/Wei-Shaw/sub2api/ent/fingerprintrecord"
+	"github.com/Wei-Shaw/sub2api/ent/group"
 	"github.com/Wei-Shaw/sub2api/internal/config"
 )
 
@@ -85,7 +87,7 @@ func (s *FingerprintService) GenerateChallenges(count int) ([]lmfpd.Challenge, e
 }
 
 // Analyze 对模型回复做指纹排名。strict=false 宽松模式：1~2 条有效也给排名
-//（decision=partial）；全部无效时 decision=unscorable/not_model，无排名。
+// （decision=partial）；全部无效时 decision=unscorable/not_model，无排名。
 func (s *FingerprintService) Analyze(ctx context.Context, outputs []lmfpd.Output) (*lmfpd.Analysis, error) {
 	d, err := s.loadDetector(ctx)
 	if err != nil {
@@ -180,23 +182,35 @@ type FingerprintDrawingInput struct {
 	APIKeyName string
 	Model      string
 	Prompt     string
-	// Output 模型生成的 HTML/SVG 源码（记录快照，前端用于缩略图渲染）。
+	// Output 模型生成的 HTML/SVG 源码（记录快照，前端用于缩略图渲染）；
+	// 失败记录为空，改由 Error 说明原因。
 	Output string
+	// Error 画图失败原因（空字符串表示成功）。
+	Error string
 }
 
 // SaveDrawingRecord 保存一次画图检测（鹈鹕绘制）记录。
 //
-// 画图检测没有指纹排名的概念：记录以 kind=drawing 落库，结果快照保存生成
-// 的 HTML 源码与提示词，供用户回看与列表缩略图渲染。
+// 画图检测没有指纹排名的概念：记录以 kind=drawing 落库，成功时结果快照
+// 保存生成的 HTML 源码与提示词（供回看与列表缩略图渲染），失败时保存
+// 错误信息（decision=failed），供全站概览判断健康度。
 func (s *FingerprintService) SaveDrawingRecord(ctx context.Context, in FingerprintDrawingInput) error {
-	if s.client == nil || in.UserID <= 0 || in.Output == "" {
+	if s.client == nil || in.UserID <= 0 {
 		return nil
+	}
+	failed := in.Error != "" || in.Output == ""
+	if failed && in.Error == "" {
+		in.Error = "empty drawing output"
+	}
+	decision := "done"
+	if failed {
+		decision = "failed"
 	}
 	create := s.client.FingerprintRecord.Create().
 		SetUserID(in.UserID).
 		SetKind("drawing").
 		SetModel(in.Model).
-		SetDecision("done").
+		SetDecision(decision).
 		SetUsedOutputs(1).
 		SetTotalOutputs(1)
 	if in.APIKeyID > 0 {
@@ -205,9 +219,106 @@ func (s *FingerprintService) SaveDrawingRecord(ctx context.Context, in Fingerpri
 	if in.APIKeyName != "" {
 		create.SetAPIKeyName(in.APIKeyName)
 	}
-	create.SetResult(map[string]any{
-		"prompt": in.Prompt,
-		"html":   in.Output,
-	})
+	result := map[string]any{"prompt": in.Prompt}
+	if failed {
+		result["error"] = in.Error
+	} else {
+		result["html"] = in.Output
+	}
+	create.SetResult(result)
 	return create.Exec(ctx)
+}
+
+// FingerprintOverviewGroup 全站检测记录的按分组聚合视图。
+type FingerprintOverviewGroup struct {
+	GroupID   int64
+	GroupName string
+	// Records 该分组最近的检测记录（新到旧）。
+	Records []*ent.FingerprintRecord
+}
+
+// ListOverview 返回全站最近的检测记录，按密钥所属分组聚合（新到旧）。
+//
+// 用于「全站记录」概览：相同分组的检测归在一组，前端以条带形式展示
+// 各次检测的健康度（指纹按概率、画图按成败）。未关联分组的记录归入
+// GroupID=0 的「未分组」。
+func (s *FingerprintService) ListOverview(ctx context.Context, limit int) ([]FingerprintOverviewGroup, error) {
+	if s.client == nil {
+		return nil, nil
+	}
+	if limit <= 0 || limit > 300 {
+		limit = 120
+	}
+	records, err := s.client.FingerprintRecord.Query().
+		Order(ent.Desc(fingerprintrecord.FieldCreatedAt)).
+		Limit(limit).
+		All(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if len(records) == 0 {
+		return nil, nil
+	}
+
+	// 记录 → 密钥 → 分组（两步批量查询）
+	keyIDSet := make(map[int64]struct{})
+	for _, r := range records {
+		if r.APIKeyID != nil && *r.APIKeyID > 0 {
+			keyIDSet[*r.APIKeyID] = struct{}{}
+		}
+	}
+	keyGroup := make(map[int64]int64, len(keyIDSet))
+	groupIDSet := make(map[int64]struct{})
+	if len(keyIDSet) > 0 {
+		ids := make([]int64, 0, len(keyIDSet))
+		for id := range keyIDSet {
+			ids = append(ids, id)
+		}
+		keys, keyErr := s.client.APIKey.Query().Where(apikey.IDIn(ids...)).All(ctx)
+		if keyErr == nil {
+			for _, k := range keys {
+				if k.GroupID != nil && *k.GroupID > 0 {
+					keyGroup[k.ID] = *k.GroupID
+					groupIDSet[*k.GroupID] = struct{}{}
+				}
+			}
+		}
+	}
+	groupNames := make(map[int64]string, len(groupIDSet))
+	if len(groupIDSet) > 0 {
+		ids := make([]int64, 0, len(groupIDSet))
+		for id := range groupIDSet {
+			ids = append(ids, id)
+		}
+		groups, groupErr := s.client.Group.Query().Where(group.IDIn(ids...)).All(ctx)
+		if groupErr == nil {
+			for _, g := range groups {
+				groupNames[g.ID] = g.Name
+			}
+		}
+	}
+
+	// 按分组聚合（保持记录的新到旧顺序，分组按首次出现排序）
+	out := make([]FingerprintOverviewGroup, 0, len(groupIDSet)+1)
+	index := make(map[int64]int, len(groupIDSet)+1)
+	for _, r := range records {
+		gid := int64(0)
+		if r.APIKeyID != nil {
+			if g, ok := keyGroup[*r.APIKeyID]; ok {
+				gid = g
+			}
+		}
+		idx, ok := index[gid]
+		if !ok {
+			name := groupNames[gid]
+			if name == "" {
+				name = "未分组"
+			}
+			out = append(out, FingerprintOverviewGroup{GroupID: gid, GroupName: name})
+			idx = len(out) - 1
+			index[gid] = idx
+		}
+		out[idx].Records = append(out[idx].Records, r)
+	}
+	return out, nil
 }

@@ -90,7 +90,7 @@ export interface FingerprintRecord {
   total_outputs: number
   created_at: string
   /** 指纹检测为完整分析结果；画图检测为 { html, prompt } 快照 */
-  result?: FingerprintAnalysis & { html?: string; prompt?: string }
+  result?: FingerprintAnalysis & { html?: string; prompt?: string; error?: string }
 }
 
 export async function analyze(
@@ -119,18 +119,34 @@ export async function getRecords(limit = 20): Promise<FingerprintRecord[]> {
   return data
 }
 
-/** 保存一次画图检测记录（生成成功后调用） */
+/** 全站记录按分组聚合的条目 */
+export interface FingerprintOverviewGroup {
+  group_id: number
+  group_name: string
+  records: FingerprintRecord[]
+}
+
+/** 保存一次画图检测记录（成功或失败均可；失败时传 error） */
 export async function saveDrawingRecord(payload: {
   model: string
   api_key_id: number
   api_key_name: string
   prompt: string
   output: string
+  error?: string
 }): Promise<void> {
   await apiClient.post('/fingerprint/drawing-record', payload)
 }
 
-export const fingerprintAPI = { getChallenges, analyze, getInfo, getRecords, saveDrawingRecord }
+/** 全站检测记录（按分组聚合，供健康度概览；不含密钥名称） */
+export async function getOverview(limit = 120): Promise<FingerprintOverviewGroup[]> {
+  const { data } = await apiClient.get<FingerprintOverviewGroup[]>('/fingerprint/overview', {
+    params: { limit }
+  })
+  return data
+}
+
+export const fingerprintAPI = { getChallenges, analyze, getInfo, getRecords, getOverview, saveDrawingRecord }
 
 // ---------- 网关直调（用户密钥，照 batchImage.ts 模式） ----------
 
