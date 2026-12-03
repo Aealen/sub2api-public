@@ -1251,8 +1251,9 @@ async function onKeyChange(keyId: number | string | boolean | null): Promise<voi
 }
 
 // ---------- 视图切换 / 画图检测 ----------
+// switchMode 切换视图。检测在组件内后台继续（请求不随视图切换中断），
+// 任何状态都允许自由切换，切回后进度与结果仍在。
 function switchMode(next: 'fingerprint' | 'drawing' | 'overview'): void {
-  if ((phase.value !== 'idle' || drawingPhase.value === 'running') && next !== 'overview') return
   mode.value = next
   if (next === 'overview') {
     loadOverview().catch((err) => console.error('load overview failed', err))
