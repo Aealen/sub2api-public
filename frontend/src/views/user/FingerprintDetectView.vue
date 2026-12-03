@@ -711,8 +711,16 @@
       <Teleport to="body">
         <div
           v-if="overviewTip"
-          class="fixed z-[80] -translate-x-1/2 -translate-y-full pb-2"
-          :style="{ left: overviewTip.x + 'px', top: overviewTip.y + 'px' }"
+          data-test="overview-tip"
+          class="fixed z-[80]"
+          :class="[
+            overviewTip.below ? 'pt-2' : '-translate-y-full pb-2',
+            overviewTip.align === 'center' ? '-translate-x-1/2' : overviewTip.align === 'left' ? 'translate-x-0' : '-translate-x-full'
+          ]"
+          :style="{
+            left: overviewTip.x + 'px',
+            top: (overviewTip.below ? overviewTip.y2 : overviewTip.y) + 'px'
+          }"
           @mouseleave="overviewTip && !overviewTip.pinned && (overviewTip = null)"
         >
           <div
@@ -1087,8 +1095,15 @@ const overviewLoading = ref(false)
 interface OverviewTip {
   record: FingerprintRecord
   x: number
+  /** y 锚点顶部（上方展示时气泡底边贴这里） */
   y: number
+  /** y2 锚点底部（下方展示时气泡顶边贴这里） */
+  y2: number
   pinned: boolean
+  /** below 渲染后测量得出：锚点上方放不下时翻转到下方 */
+  below: boolean
+  /** align 渲染后测量得出：水平方向防溢出（默认居中） */
+  align: 'center' | 'left' | 'right'
 }
 const overviewTip = ref<OverviewTip | null>(null)
 
@@ -1454,9 +1469,39 @@ function scoreBarWidth(score: number, list: Array<{ score: number }>): string {
   return pct + '%'
 }
 
+// showOverviewTip 打开气泡。气泡默认在锚点上方居中；渲染后实测尺寸，
+// 上方放不下翻转到下方、左右溢出时改为贴边对齐，保证不超出视口。
 function showOverviewTip(event: MouseEvent, r: FingerprintRecord, pinned = false): void {
   const rect = (event.currentTarget as HTMLElement).getBoundingClientRect()
-  overviewTip.value = { record: r, x: rect.left + rect.width / 2, y: rect.top, pinned }
+  overviewTip.value = {
+    record: r,
+    x: rect.left + rect.width / 2,
+    y: rect.top,
+    y2: rect.bottom,
+    pinned,
+    below: false,
+    align: 'center'
+  }
+  nextTick(() => {
+    const tip = overviewTip.value
+    if (!tip) return
+    // data-test="overview-tip" 是气泡外层定位容器
+    const el = document.querySelector('[data-test="overview-tip"]') as HTMLElement | null
+    if (!el) return
+    const vw = window.innerWidth
+    const vh = window.innerHeight
+    const w = el.offsetWidth
+    const h = el.offsetHeight
+    // 纵向：默认在锚点上方（底边贴锚点留 8px 间隙）；放不下翻到下方，
+    // 下方也放不下则锚定视口顶部之下
+    if (tip.y - h < 8) {
+      tip.below = tip.y + h < vh - 8
+    }
+    // 横向：居中后若溢出视口，改为贴左/贴右对齐
+    const half = w / 2
+    if (tip.x - half < 8) tip.align = 'left'
+    else if (tip.x + half > vw - 8) tip.align = 'right'
+  })
 }
 
 function hideOverviewTip(): void {
