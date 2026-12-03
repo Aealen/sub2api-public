@@ -66,8 +66,11 @@ export interface FingerprintInfo {
   built_at: string
 }
 
-export async function getChallenges(): Promise<FingerprintChallenge[]> {
-  const { data } = await apiClient.get<FingerprintChallenge[]>('/fingerprint/challenges')
+/** 生成挑战；count 省略时为一轮条数（3），换题场景可单取 1 条 */
+export async function getChallenges(count?: number): Promise<FingerprintChallenge[]> {
+  const { data } = await apiClient.get<FingerprintChallenge[]>('/fingerprint/challenges', {
+    params: count ? { count } : undefined
+  })
   return data
 }
 

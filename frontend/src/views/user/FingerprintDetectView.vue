@@ -21,6 +21,8 @@
               :options="keyOptions"
               :placeholder="t('fingerprint.selectKeyPlaceholder')"
               :disabled="phase !== 'idle'"
+              searchable
+              :search-placeholder="t('fingerprint.searchKeyPlaceholder')"
               value-key="value"
               label-key="label"
               @update:model-value="onKeyChange"
@@ -36,6 +38,7 @@
               :placeholder="modelsLoading ? t('fingerprint.loadingModels') : t('fingerprint.selectModelPlaceholder')"
               :disabled="phase !== 'idle' || !selectedKeyId"
               searchable
+              :search-placeholder="t('fingerprint.searchModelPlaceholder')"
               value-key="value"
               label-key="label"
             />
@@ -369,6 +372,9 @@ const { t } = useI18n()
 // NeonGlyphs 霓虹字符配色（黑白灰系，与回复正文的素色基调一致）
 const neonColors = ['#f5f5f5', '#d4d4d4', '#a3a3a3', '#737373', '#e5e5e5']
 
+// 默认检测模型优先项（分组提供时优先选中，否则回退列表首个）
+const PREFERRED_DEFAULT_MODEL = 'gpt-6.1-sol'
+
 // ---------- 状态 ----------
 type Phase = 'idle' | 'running' | 'analyzing' | 'done'
 
@@ -535,7 +541,10 @@ async function onKeyChange(keyId: number | string | boolean | null): Promise<voi
   try {
     const models = await listGatewayModels(key.key)
     modelOptions.value = models.map((m) => ({ value: m, label: m }))
-    if (models.length) selectedModel.value = models[0]
+    if (models.length) {
+      // 默认优先选 gpt-6.1-sol（参考库主力模型），不可用时回退列表首个
+      selectedModel.value = models.includes(PREFERRED_DEFAULT_MODEL) ? PREFERRED_DEFAULT_MODEL : models[0]
+    }
     keyLoadError.value = ''
   } catch (err) {
     keyLoadError.value = t('fingerprint.loadModelsFailed')

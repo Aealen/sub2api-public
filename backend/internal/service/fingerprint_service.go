@@ -34,6 +34,9 @@ const fingerprintChallengeCount = 3
 // FingerprintMaxOutputs 单次分析允许提交的最大回复条数（与一轮检测一致）。
 const FingerprintMaxOutputs = fingerprintChallengeCount
 
+// FingerprintMaxChallenges 单次挑战请求允许的最大条数（换题场景只需 1 条）。
+const FingerprintMaxChallenges = 9
+
 // NewFingerprintService 创建指纹检测服务。
 //
 // 数据目录沿用 pricing.data_dir（默认 ./data，生产容器解析到持久卷 /app/data）：
@@ -67,10 +70,13 @@ func (s *FingerprintService) loadDetector(ctx context.Context) (*lmfpd.Detector,
 	return d, nil
 }
 
-// GenerateChallenges 生成一轮检测的挑战：随机语言模板（zh/en/ja/ko/fr），
-// 各挑战期望数字个数互不重复（约 292~332）。
-func (s *FingerprintService) GenerateChallenges() ([]lmfpd.Challenge, error) {
-	return lmfpd.GenerateChallenges(fingerprintChallengeCount)
+// GenerateChallenges 生成挑战：随机语言模板（zh/en/ja/ko/fr），
+// 各挑战期望数字个数互不重复（约 292~332）。count<=0 时按一轮默认条数生成。
+func (s *FingerprintService) GenerateChallenges(count int) ([]lmfpd.Challenge, error) {
+	if count <= 0 {
+		count = fingerprintChallengeCount
+	}
+	return lmfpd.GenerateChallenges(count)
 }
 
 // Analyze 对模型回复做指纹排名。strict=false 宽松模式：1~2 条有效也给排名

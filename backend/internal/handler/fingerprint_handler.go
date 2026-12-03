@@ -1,6 +1,8 @@
 package handler
 
 import (
+	"strconv"
+
 	lmfpd "github.com/Ikaleio/lm-detector/sdk/go"
 
 	"github.com/Wei-Shaw/sub2api/internal/pkg/response"
@@ -29,10 +31,19 @@ type fingerprintChallengeDTO struct {
 	Prompt        string `json:"prompt"`
 }
 
-// GetChallenges 生成一轮检测的挑战（每次随机，无状态）。
-// GET /api/v1/fingerprint/challenges
+// GetChallenges 生成挑战（每次随机，无状态）。
+// GET /api/v1/fingerprint/challenges?count=N（N 省略默认一轮 3 条；换题场景可单取 1 条）
 func (h *FingerprintHandler) GetChallenges(c *gin.Context) {
-	challenges, err := h.fingerprintService.GenerateChallenges()
+	count := 0 // 0 → service 用一轮默认条数
+	if raw := c.Query("count"); raw != "" {
+		n, err := strconv.Atoi(raw)
+		if err != nil || n < 1 || n > service.FingerprintMaxChallenges {
+			response.BadRequest(c, "count must be between 1 and 9")
+			return
+		}
+		count = n
+	}
+	challenges, err := h.fingerprintService.GenerateChallenges(count)
 	if err != nil {
 		response.ErrorFrom(c, err)
 		return
