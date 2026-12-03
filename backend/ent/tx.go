@@ -46,6 +46,8 @@ type Tx struct {
 	CompositeModelRoute *CompositeModelRouteClient
 	// ErrorPassthroughRule is the client for interacting with the ErrorPassthroughRule builders.
 	ErrorPassthroughRule *ErrorPassthroughRuleClient
+	// FingerprintPromptTemplate is the client for interacting with the FingerprintPromptTemplate builders.
+	FingerprintPromptTemplate *FingerprintPromptTemplateClient
 	// FingerprintRecord is the client for interacting with the FingerprintRecord builders.
 	FingerprintRecord *FingerprintRecordClient
 	// Group is the client for interacting with the Group builders.
@@ -243,6 +245,7 @@ func (tx *Tx) init() {
 	tx.ChannelMonitorRequestTemplate = NewChannelMonitorRequestTemplateClient(tx.config)
 	tx.CompositeModelRoute = NewCompositeModelRouteClient(tx.config)
 	tx.ErrorPassthroughRule = NewErrorPassthroughRuleClient(tx.config)
+	tx.FingerprintPromptTemplate = NewFingerprintPromptTemplateClient(tx.config)
 	tx.FingerprintRecord = NewFingerprintRecordClient(tx.config)
 	tx.Group = NewGroupClient(tx.config)
 	tx.IdempotencyRecord = NewIdempotencyRecordClient(tx.config)

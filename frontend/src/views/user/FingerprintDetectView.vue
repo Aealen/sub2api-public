@@ -1018,15 +1018,22 @@ const neonColors = ['#f5f5f5', '#d4d4d4', '#a3a3a3', '#737373', '#e5e5e5']
 // 默认检测模型优先项（分组提供时优先选中，否则回退列表首个）
 const PREFERRED_DEFAULT_MODEL = 'gpt-6.1-sol'
 
-// 画图检测提示词：鹈鹕骑自行车（含 2D 动画），要求仅输出自包含 HTML
-const DRAWING_PROMPT = `请创建一个完整、独立运行的HTML文件，使用SVG绘制一只正在骑自行车的鹈鹕，并制作成二维动画。
+// 画图检测提示词：默认文案仅作兜底，实际以 /fingerprint/info 下发的
+// 管理员可编辑版本为准（模板为空或接口失败时回退到这里）。
+const DEFAULT_DRAWING_PROMPT = `请创建一个完整、独立运行的HTML文件，使用SVG绘制一只正在骑自行车的鹈鹕，并制作成二维动画。
 要求鹈鹕和自行车都能清晰辨认，车轮持续转动，鹈鹕的双腿能够自然地踩动踏板，身体、车轮、踏板之间的运动关系合理协调。
 所有代码都包含在同一个HTML文件中，不依赖外部图片或动画素材，打开浏览器即可直接查看动画效果。
 输出要求：
 - 只输出完整的 HTML 代码，不要用 Markdown 代码围栏包裹，不要附加任何解释说明。
 - 鹈鹕需画出明显的翅膀并向前伸扶住车把，双脚踩在踏板上，喙与喉囊清晰可辨。
 - 页面背景为白色，图形居中并完整可见。
+- 动画必须使用 SVG 原生动画（<animate> / <animateTransform>）或 CSS @keyframes 实现，禁止使用 <script> 标签——页面在沙箱中运行，内联脚本会被安全策略拦截导致动画失效。
 - 不引用任何外部图片、字体、脚本或其他资源。`
+
+// DRAWING_PROMPT 当前生效的提示词（来自后端，管理员后台可编辑）。
+const DRAWING_PROMPT = ref(DEFAULT_DRAWING_PROMPT)
+// drawingPromptVersion 提示词版本号，0 表示内置兜底。
+const drawingPromptVersion = ref(0)
 
 // ---------- 状态 ----------
 type Phase = 'idle' | 'running' | 'analyzing' | 'done'
@@ -1212,9 +1219,14 @@ onMounted(async () => {
     .getInfo()
     .then((info) => {
       dataBuiltAt.value = info.built_at
+      // 提示词以服务端下发的为准（管理员后台可编辑）；缺失时保留内置兜底
+      if (info.drawing_prompt && info.drawing_prompt.trim()) {
+        DRAWING_PROMPT.value = info.drawing_prompt
+        drawingPromptVersion.value = info.drawing_prompt_version ?? 0
+      }
     })
     .catch(() => {
-      // 数据版本仅展示用途，加载失败不阻塞页面
+      // 数据版本与提示词仅展示/兜底用途，加载失败不阻塞页面
     })
 
   // 预生成一轮挑战，进页面即可看到提示词并可按需换题
@@ -1294,7 +1306,7 @@ async function startDrawing(): Promise<void> {
   drawingAbort = new AbortController()
   try {
     // 画图输出篇幅大，max_tokens 拉满到 64000 防截断
-    const text = await callChatCompletion(key.key, model, DRAWING_PROMPT, drawingAbort.signal, 64000)
+    const text = await callChatCompletion(key.key, model, DRAWING_PROMPT.value, drawingAbort.signal, 64000)
     if (!drawingAbort) return
     drawingRaw.value = text
     const html = extractHtml(text)
@@ -1307,7 +1319,7 @@ async function startDrawing(): Promise<void> {
     drawingPhase.value = 'done'
     highlightResult('drawing')
     fingerprintAPI
-      .saveDrawingRecord({ model, api_key_id: key.id, api_key_name: key.name, prompt: DRAWING_PROMPT, output: html })
+      .saveDrawingRecord({ model, api_key_id: key.id, api_key_name: key.name, prompt: DRAWING_PROMPT.value, output: html })
       .then(() => loadRecords())
       .catch((err) => console.error('save drawing record failed', err))
   } catch (err) {
@@ -1318,7 +1330,7 @@ async function startDrawing(): Promise<void> {
     highlightResult('drawing')
     // 失败同样落库（用于全站健康度判断）
     fingerprintAPI
-      .saveDrawingRecord({ model, api_key_id: key.id, api_key_name: key.name, prompt: DRAWING_PROMPT, output: '', error: message })
+      .saveDrawingRecord({ model, api_key_id: key.id, api_key_name: key.name, prompt: DRAWING_PROMPT.value, output: '', error: message })
       .then(() => loadRecords())
       .catch(() => {})
   }
@@ -1342,7 +1354,7 @@ function extractHtml(text: string): string {
 
 async function copyDrawingPrompt(): Promise<void> {
   try {
-    await navigator.clipboard.writeText(DRAWING_PROMPT)
+    await navigator.clipboard.writeText(DRAWING_PROMPT.value)
     drawingCopied.value = true
     setTimeout(() => {
       drawingCopied.value = false

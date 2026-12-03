@@ -20,11 +20,19 @@ import (
 // 只做无状态的纯计算，不触碰任何上游凭据。
 type FingerprintHandler struct {
 	fingerprintService *service.FingerprintService
+	// promptService 提供管理员可编辑的画图检测提示词（随 info 下发）。
+	promptService *service.FingerprintPromptService
 }
 
 // NewFingerprintHandler 创建指纹检测 handler。
-func NewFingerprintHandler(fingerprintService *service.FingerprintService) *FingerprintHandler {
-	return &FingerprintHandler{fingerprintService: fingerprintService}
+func NewFingerprintHandler(
+	fingerprintService *service.FingerprintService,
+	promptService *service.FingerprintPromptService,
+) *FingerprintHandler {
+	return &FingerprintHandler{
+		fingerprintService: fingerprintService,
+		promptService:      promptService,
+	}
 }
 
 // fingerprintChallengeDTO 挑战条目（字段与 lmfpd.Challenge 的 JSON 形态一致）。
@@ -79,12 +87,16 @@ type fingerprintAnalyzeRequest struct {
 	Prompts    []string                   `json:"prompts"`
 }
 
-// fingerprintInfoDTO 参考数据版本信息。
+// fingerprintInfoDTO 参考数据版本与提示词信息。
 type fingerprintInfoDTO struct {
 	BuiltAt string `json:"built_at"`
+	// DrawingPrompt 画图检测提示词（管理员后台可编辑，实时读库）。
+	DrawingPrompt string `json:"drawing_prompt"`
+	// DrawingPromptVersion 提示词版本号；0 表示使用内置兜底文案。
+	DrawingPromptVersion int `json:"drawing_prompt_version"`
 }
 
-// GetInfo 返回参考数据版本（供页面展示数据新鲜度）。
+// GetInfo 返回参考数据版本与当前画图提示词（供页面展示数据新鲜度与提示词）。
 // GET /api/v1/fingerprint/info
 func (h *FingerprintHandler) GetInfo(c *gin.Context) {
 	builtAt, err := h.fingerprintService.BuiltAt(c.Request.Context())
@@ -92,7 +104,20 @@ func (h *FingerprintHandler) GetInfo(c *gin.Context) {
 		response.ErrorFrom(c, err)
 		return
 	}
-	response.Success(c, fingerprintInfoDTO{BuiltAt: builtAt})
+	// 提示词读取失败不阻塞 info 返回：回退到内置文案，保证页面可用。
+	drawingPrompt := service.DefaultDrawingPrompt()
+	drawingPromptVersion := 0
+	if h.promptService != nil {
+		if content, version, pErr := h.promptService.GetActivePrompt(c.Request.Context(), service.FingerprintPromptKindDrawing); pErr == nil && content != "" {
+			drawingPrompt = content
+			drawingPromptVersion = version
+		}
+	}
+	response.Success(c, fingerprintInfoDTO{
+		BuiltAt:              builtAt,
+		DrawingPrompt:        drawingPrompt,
+		DrawingPromptVersion: drawingPromptVersion,
+	})
 }
 
 // Analyze 对模型回复做指纹排名，返回 lmfpd.Analysis（全字段 snake_case，直接透传）。

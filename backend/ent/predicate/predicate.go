@@ -54,6 +54,9 @@ type CompositeModelRoute func(*sql.Selector)
 // ErrorPassthroughRule is the predicate function for errorpassthroughrule builders.
 type ErrorPassthroughRule func(*sql.Selector)
 
+// FingerprintPromptTemplate is the predicate function for fingerprintprompttemplate builders.
+type FingerprintPromptTemplate func(*sql.Selector)
+
 // FingerprintRecord is the predicate function for fingerprintrecord builders.
 type FingerprintRecord func(*sql.Selector)
 

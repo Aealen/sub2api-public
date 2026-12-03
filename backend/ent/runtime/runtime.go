@@ -21,6 +21,7 @@ import (
 	"github.com/Wei-Shaw/sub2api/ent/channelmonitorrequesttemplate"
 	"github.com/Wei-Shaw/sub2api/ent/compositemodelroute"
 	"github.com/Wei-Shaw/sub2api/ent/errorpassthroughrule"
+	"github.com/Wei-Shaw/sub2api/ent/fingerprintprompttemplate"
 	"github.com/Wei-Shaw/sub2api/ent/fingerprintrecord"
 	"github.com/Wei-Shaw/sub2api/ent/group"
 	"github.com/Wei-Shaw/sub2api/ent/idempotencyrecord"
@@ -1002,6 +1003,47 @@ func init() {
 	errorpassthroughruleDescSkipMonitoring := errorpassthroughruleFields[11].Descriptor()
 	// errorpassthroughrule.DefaultSkipMonitoring holds the default value on creation for the skip_monitoring field.
 	errorpassthroughrule.DefaultSkipMonitoring = errorpassthroughruleDescSkipMonitoring.Default.(bool)
+	fingerprintprompttemplateMixin := schema.FingerprintPromptTemplate{}.Mixin()
+	fingerprintprompttemplateMixinFields0 := fingerprintprompttemplateMixin[0].Fields()
+	_ = fingerprintprompttemplateMixinFields0
+	fingerprintprompttemplateFields := schema.FingerprintPromptTemplate{}.Fields()
+	_ = fingerprintprompttemplateFields
+	// fingerprintprompttemplateDescCreatedAt is the schema descriptor for created_at field.
+	fingerprintprompttemplateDescCreatedAt := fingerprintprompttemplateMixinFields0[0].Descriptor()
+	// fingerprintprompttemplate.DefaultCreatedAt holds the default value on creation for the created_at field.
+	fingerprintprompttemplate.DefaultCreatedAt = fingerprintprompttemplateDescCreatedAt.Default.(func() time.Time)
+	// fingerprintprompttemplateDescUpdatedAt is the schema descriptor for updated_at field.
+	fingerprintprompttemplateDescUpdatedAt := fingerprintprompttemplateMixinFields0[1].Descriptor()
+	// fingerprintprompttemplate.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	fingerprintprompttemplate.DefaultUpdatedAt = fingerprintprompttemplateDescUpdatedAt.Default.(func() time.Time)
+	// fingerprintprompttemplate.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	fingerprintprompttemplate.UpdateDefaultUpdatedAt = fingerprintprompttemplateDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// fingerprintprompttemplateDescKind is the schema descriptor for kind field.
+	fingerprintprompttemplateDescKind := fingerprintprompttemplateFields[0].Descriptor()
+	// fingerprintprompttemplate.KindValidator is a validator for the "kind" field. It is called by the builders before save.
+	fingerprintprompttemplate.KindValidator = fingerprintprompttemplateDescKind.Validators[0].(func(string) error)
+	// fingerprintprompttemplateDescName is the schema descriptor for name field.
+	fingerprintprompttemplateDescName := fingerprintprompttemplateFields[1].Descriptor()
+	// fingerprintprompttemplate.DefaultName holds the default value on creation for the name field.
+	fingerprintprompttemplate.DefaultName = fingerprintprompttemplateDescName.Default.(string)
+	// fingerprintprompttemplate.NameValidator is a validator for the "name" field. It is called by the builders before save.
+	fingerprintprompttemplate.NameValidator = fingerprintprompttemplateDescName.Validators[0].(func(string) error)
+	// fingerprintprompttemplateDescContent is the schema descriptor for content field.
+	fingerprintprompttemplateDescContent := fingerprintprompttemplateFields[2].Descriptor()
+	// fingerprintprompttemplate.ContentValidator is a validator for the "content" field. It is called by the builders before save.
+	fingerprintprompttemplate.ContentValidator = fingerprintprompttemplateDescContent.Validators[0].(func(string) error)
+	// fingerprintprompttemplateDescVersion is the schema descriptor for version field.
+	fingerprintprompttemplateDescVersion := fingerprintprompttemplateFields[3].Descriptor()
+	// fingerprintprompttemplate.DefaultVersion holds the default value on creation for the version field.
+	fingerprintprompttemplate.DefaultVersion = fingerprintprompttemplateDescVersion.Default.(int)
+	// fingerprintprompttemplateDescActive is the schema descriptor for active field.
+	fingerprintprompttemplateDescActive := fingerprintprompttemplateFields[4].Descriptor()
+	// fingerprintprompttemplate.DefaultActive holds the default value on creation for the active field.
+	fingerprintprompttemplate.DefaultActive = fingerprintprompttemplateDescActive.Default.(bool)
+	// fingerprintprompttemplateDescCreatedBy is the schema descriptor for created_by field.
+	fingerprintprompttemplateDescCreatedBy := fingerprintprompttemplateFields[5].Descriptor()
+	// fingerprintprompttemplate.DefaultCreatedBy holds the default value on creation for the created_by field.
+	fingerprintprompttemplate.DefaultCreatedBy = fingerprintprompttemplateDescCreatedBy.Default.(int64)
 	fingerprintrecordFields := schema.FingerprintRecord{}.Fields()
 	_ = fingerprintrecordFields
 	// fingerprintrecordDescAPIKeyName is the schema descriptor for api_key_name field.
