@@ -1124,7 +1124,10 @@ const hasRanking = computed(
   () => !!analysis.value && (analysis.value.decision === 'scored' || analysis.value.decision === 'partial') && analysis.value.results.length > 0
 )
 const predictionMatches = computed(
-  () => !!analysis.value && !!requestedModel.value && analysis.value.prediction === requestedModel.value
+  () =>
+    !!analysis.value &&
+    !!requestedModel.value &&
+    normalizeModelId(analysis.value.prediction) === normalizeModelId(requestedModel.value)
 )
 const topResults = computed(() => analysis.value?.results.slice(0, 10) ?? [])
 const decisionTitle = computed(() => {
@@ -1481,6 +1484,13 @@ function formatRecordTime(iso: string): string {
 // / mismatch（不一致）/ none（无结果）。
 type MatchState = 'exact' | 'partial' | 'mismatch' | 'none'
 
+// normalizeModelId 模型名归一化：小写并统一版本分隔符（. 与 - 等价）。
+// claude-haiku-5.5 与 claude-haiku-5-5 是同一模型的两种命名写法，
+// 参考库与各厂商命名习惯不同，比较前先归一化避免误判不一致。
+function normalizeModelId(name: string): string {
+  return name.toLowerCase().replace(/\./g, '-')
+}
+
 // stripModelPrefix 去掉常见厂商名前缀，便于比较合并候选名
 // （如 gpt-6-astra/6.1-sol 与 gpt-6.1-sol 前半段不同但共享 6.1-sol）。
 function stripModelPrefix(name: string): string {
@@ -1491,9 +1501,10 @@ function matchState(r: FingerprintRecord): MatchState {
   if (!r.prediction) return 'none'
   // 展示名（prediction_name）可能带合并候选后缀，如 gpt-6-astra/6.1-sol，
   // 部分匹配判断优先用展示名；裸 id 用于精确匹配。
-  const predId = r.prediction.toLowerCase()
-  const predName = (r.prediction_name || r.prediction).toLowerCase()
-  const model = r.model.toLowerCase()
+  // 精确与部分匹配均在归一化后进行（统一版本分隔符）。
+  const predId = normalizeModelId(r.prediction)
+  const predName = normalizeModelId(r.prediction_name || r.prediction)
+  const model = normalizeModelId(r.model)
   if (predId === model || predName === model) return 'exact'
   const predBase = stripModelPrefix(predName)
   const modelBase = stripModelPrefix(model)
