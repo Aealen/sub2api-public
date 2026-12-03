@@ -162,17 +162,17 @@
               {{ t('fingerprint.replyLabel') }}
             </span>
             <div
-              class="bg-checker mt-2 min-h-44 flex-1 rounded-md border border-gray-100 p-2 dark:border-gray-800"
+              class="bg-checker mt-2 min-h-44 flex-1 overflow-hidden rounded-md border border-gray-100 dark:border-gray-800"
             >
               <div
                 v-if="sample.state === 'waiting'"
-                class="flex h-full min-h-40 items-center justify-center text-sm text-gray-400 dark:text-gray-500"
+                class="flex h-full min-h-40 items-center justify-center p-2 text-sm text-gray-400 dark:text-gray-500"
               >
                 {{ t('fingerprint.waitingSample') }}
               </div>
               <div
                 v-else-if="sample.state === 'running'"
-                class="relative h-full min-h-40 overflow-hidden rounded bg-slate-950"
+                class="relative h-full min-h-40 bg-slate-950"
               >
                 <NeonGlyphs
                   :colors="neonColors"
@@ -195,11 +195,11 @@
               </div>
               <pre
                 v-else-if="sample.text"
-                class="h-full max-h-72 overflow-auto whitespace-pre-wrap break-words font-mono text-xs leading-relaxed text-gray-700 dark:text-gray-300"
+                class="h-full max-h-72 overflow-auto whitespace-pre-wrap break-words p-2 font-mono text-xs leading-relaxed text-gray-700 dark:text-gray-300"
               >{{ sample.text }}</pre>
               <div
                 v-else
-                class="flex h-full min-h-40 items-center justify-center px-2 text-center text-xs text-red-500 dark:text-red-400"
+                class="flex h-full min-h-40 items-center justify-center p-2 text-center text-xs text-red-500 dark:text-red-400"
               >
                 {{ sample.error || t('fingerprint.sampleFailed') }}
               </div>
