@@ -50,6 +50,7 @@ export default {
     replyLabel: 'Reply',
     waitingSample: 'Waiting for sample',
     numberCount: '{count} numbers',
+    ttft: 'First token {seconds}s',
     analyzing: 'Analyzing fingerprint…',
     verdict: 'Result',
     decisionScored: 'Detection complete',

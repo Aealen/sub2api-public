@@ -267,8 +267,16 @@
                 {{ sample.error || t('fingerprint.sampleFailed') }}
               </div>
             </div>
-            <p class="mt-2 text-xs text-gray-400 dark:text-gray-500">
-              {{ t('fingerprint.numberCount', { count: countNumbers(sample.text) }) }}
+            <p class="mt-2 flex flex-wrap items-center gap-x-1.5 text-xs text-gray-400 dark:text-gray-500">
+              <span>{{ t('fingerprint.numberCount', { count: countNumbers(sample.text) }) }}</span>
+              <template v-if="sample.ttftMs != null">
+                <span>·</span>
+                <span>{{ t('fingerprint.ttft', { seconds: (sample.ttftMs / 1000).toFixed(1) }) }}</span>
+              </template>
+              <template v-if="sample.tokPerSec != null">
+                <span>·</span>
+                <span>{{ Math.round(sample.tokPerSec) }} tok/s</span>
+              </template>
             </p>
           </div>
         </div>
@@ -731,6 +739,10 @@ interface SampleState {
   text: string
   error?: string
   expanded: boolean
+  /** 首 token 延迟（毫秒），到达前为 null */
+  ttftMs?: number | null
+  /** 输出速度（tok/s，按字符数估算），完成后才有值 */
+  tokPerSec?: number | null
 }
 
 const keys = ref<ApiKey[]>([])
@@ -1106,6 +1118,7 @@ async function startDetection(): Promise<void> {
     const replies = await Promise.allSettled(
       challenges.map((challenge, i) => {
         samples.value[i].state = 'running'
+        const startedAt = performance.now()
         return callChatCompletionStream(
           key.key,
           model,
@@ -1113,12 +1126,23 @@ async function startDetection(): Promise<void> {
           abortController?.signal,
           32000,
           (partial) => {
-            // 流式进度：实时展示已接收的数字
-            samples.value[i] = { ...samples.value[i], state: 'running', text: partial }
+            // 流式进度：实时展示已接收的数字；首个 chunk 记录首字时间
+            const ttft = samples.value[i].ttftMs ?? performance.now() - startedAt
+            samples.value[i] = { ...samples.value[i], state: 'running', text: partial, ttftMs: ttft }
           }
-        ).then((text) => {
-          samples.value[i] = { ...samples.value[i], state: 'done', text }
-          return { text, expected_count: challenge.expected_count }
+        ).then((result) => {
+          // 输出速度按字符数估算 token（数字序列约 2.5 字符/token），排除首字等待
+          const generatedMs = result.latencyMs - (result.ttftMs ?? 0)
+          const estTokens = Math.round(result.text.length / 2.5)
+          const tokPerSec = generatedMs > 200 && estTokens > 0 ? estTokens / (generatedMs / 1000) : null
+          samples.value[i] = {
+            ...samples.value[i],
+            state: 'done',
+            text: result.text,
+            ttftMs: result.ttftMs,
+            tokPerSec
+          }
+          return { text: result.text, expected_count: challenge.expected_count }
         }).catch((err: unknown) => {
           const message = err instanceof Error ? err.message : String(err)
           samples.value[i] = { ...samples.value[i], state: 'failed', error: message }

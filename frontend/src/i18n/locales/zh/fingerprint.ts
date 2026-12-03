@@ -50,6 +50,7 @@ export default {
     replyLabel: '回复',
     waitingSample: '等待取样',
     numberCount: '{count} 个数字',
+    ttft: '首字 {seconds} 秒',
     analyzing: '分析指纹中…',
     verdict: '检测结果',
     decisionScored: '检测完成',

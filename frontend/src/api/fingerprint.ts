@@ -212,6 +212,15 @@ export async function callChatCompletion(
   return body?.choices?.[0]?.message?.content ?? ''
 }
 
+/** 流式调用的统计结果 */
+export interface StreamResult {
+  text: string
+  /** 首 token 延迟（毫秒），非流式兜底时为总耗时 */
+  ttftMs: number | null
+  /** 总耗时（毫秒） */
+  latencyMs: number
+}
+
 /**
  * 流式调用一次模型（SSE），实时把累计文本回调给调用方。
  *
@@ -226,7 +235,9 @@ export async function callChatCompletionStream(
   signal: AbortSignal | undefined,
   maxTokens: number,
   onProgress: (accumulated: string) => void
-): Promise<string> {
+): Promise<StreamResult> {
+  const startedAt = performance.now()
+  let firstTokenAt: number | null = null
   const response = await fetch(buildGatewayUrl('/v1/chat/completions'), {
     method: 'POST',
     headers: {
@@ -250,7 +261,8 @@ export async function callChatCompletionStream(
     const body = (await response.json()) as ChatCompletionResponse
     const text = body?.choices?.[0]?.message?.content ?? ''
     onProgress(text)
-    return text
+    const latency = performance.now() - startedAt
+    return { text, ttftMs: latency, latencyMs: latency }
   }
 
   const reader = response.body.getReader()
@@ -278,10 +290,15 @@ export async function callChatCompletionStream(
       if (chunk.error?.message) throw new Error(chunk.error.message)
       const content = chunk.choices?.[0]?.delta?.content
       if (typeof content === 'string' && content) {
+        if (firstTokenAt === null) firstTokenAt = performance.now()
         accumulated += content
         onProgress(accumulated)
       }
     }
   }
-  return accumulated
+  return {
+    text: accumulated,
+    ttftMs: firstTokenAt !== null ? firstTokenAt - startedAt : null,
+    latencyMs: performance.now() - startedAt
+  }
 }
