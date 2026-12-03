@@ -61,6 +61,19 @@ export default {
     loadFailed: 'Detection failed',
     failed: 'Request failed: {message}',
     signature: 'Detection powered by the open-source project lm-detector (Ikaleio, MIT licensed)',
-    algorithmNote: 'Detection is powered by the open-source lm-detector project (Ikaleio, MIT licensed). The source code is fully public and verifiable:'
+    algorithmNote: 'Detection is powered by the open-source lm-detector project (Ikaleio, MIT licensed). The source code is fully public and verifiable:',
+    recordsTitle: 'Detection Records',
+    recordsHint: 'Last 20 detections',
+    recordsLoading: 'Loading…',
+    recordsEmpty: 'No detection records yet',
+    recordsColTime: 'Time',
+    recordsColModel: 'Model',
+    recordsColResult: 'Verdict',
+    recordsColProbability: 'Probability',
+    recordsColSamples: 'Samples',
+    recordsColKey: 'API Key',
+    recordsExpand: 'Details',
+    recordsCollapse: 'Collapse',
+    recordsNoRanking: 'No candidate ranking for this detection (samples invalid)'
   }
 }

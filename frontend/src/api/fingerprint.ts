@@ -74,12 +74,31 @@ export async function getChallenges(count?: number): Promise<FingerprintChalleng
   return data
 }
 
+/** 检测记录条目（后端保存的分析快照） */
+export interface FingerprintRecord {
+  id: number
+  api_key_name: string
+  model: string
+  prediction: string
+  prediction_name: string
+  family_prediction: string
+  decision: string
+  probability: number | null
+  used_outputs: number
+  total_outputs: number
+  created_at: string
+  result?: FingerprintAnalysis
+}
+
 export async function analyze(
   model: string,
-  outputs: FingerprintOutput[]
+  outputs: FingerprintOutput[],
+  apiKey?: { id: number; name: string }
 ): Promise<FingerprintAnalysis> {
   const { data } = await apiClient.post<FingerprintAnalysis>('/fingerprint/analyze', {
     model,
+    api_key_id: apiKey?.id ?? 0,
+    api_key_name: apiKey?.name ?? '',
     outputs
   })
   return data
@@ -90,7 +109,14 @@ export async function getInfo(): Promise<FingerprintInfo> {
   return data
 }
 
-export const fingerprintAPI = { getChallenges, analyze, getInfo }
+export async function getRecords(limit = 20): Promise<FingerprintRecord[]> {
+  const { data } = await apiClient.get<FingerprintRecord[]>('/fingerprint/records', {
+    params: { limit }
+  })
+  return data
+}
+
+export const fingerprintAPI = { getChallenges, analyze, getInfo, getRecords }
 
 // ---------- 网关直调（用户密钥，照 batchImage.ts 模式） ----------
 

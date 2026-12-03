@@ -61,6 +61,19 @@ export default {
     loadFailed: '检测失败',
     failed: '调用失败：{message}',
     signature: '检测能力基于开源项目 lm-detector（Ikaleio，MIT 许可）',
-    algorithmNote: '检测算法基于开源项目 lm-detector（Ikaleio，MIT 许可），源码完全公开，可自行核查：'
+    algorithmNote: '检测算法基于开源项目 lm-detector（Ikaleio，MIT 许可），源码完全公开，可自行核查：',
+    recordsTitle: '检测记录',
+    recordsHint: '最近 20 次检测',
+    recordsLoading: '加载中…',
+    recordsEmpty: '暂无检测记录',
+    recordsColTime: '时间',
+    recordsColModel: '模型',
+    recordsColResult: '判定',
+    recordsColProbability: '概率',
+    recordsColSamples: '样本',
+    recordsColKey: '密钥',
+    recordsExpand: '详情',
+    recordsCollapse: '收起',
+    recordsNoRanking: '该次检测无候选排名（样本无效）'
   }
 }

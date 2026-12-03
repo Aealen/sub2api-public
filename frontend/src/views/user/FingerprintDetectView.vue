@@ -348,6 +348,115 @@
           {{ t('fingerprint.retry') }}
         </button>
       </div>
+
+      <!-- 检测记录 -->
+      <div class="card p-5" data-test="fingerprint-records">
+        <div class="flex items-center justify-between">
+          <h2 class="text-base font-semibold text-gray-900 dark:text-gray-100">
+            {{ t('fingerprint.recordsTitle') }}
+          </h2>
+          <span class="text-xs text-gray-400 dark:text-gray-500">{{ t('fingerprint.recordsHint') }}</span>
+        </div>
+        <p
+          v-if="recordsLoading && !records.length"
+          class="mt-4 text-sm text-gray-400 dark:text-gray-500"
+        >
+          {{ t('fingerprint.recordsLoading') }}
+        </p>
+        <p v-else-if="!records.length" class="mt-4 text-sm text-gray-400 dark:text-gray-500">
+          {{ t('fingerprint.recordsEmpty') }}
+        </p>
+        <div v-else class="mt-3 overflow-x-auto">
+          <table class="w-full text-sm">
+            <thead>
+              <tr
+                class="border-b border-gray-200 text-left text-xs text-gray-500 dark:border-gray-700 dark:text-gray-400"
+              >
+                <th class="py-2 pr-3 font-medium">{{ t('fingerprint.recordsColTime') }}</th>
+                <th class="py-2 pr-3 font-medium">{{ t('fingerprint.recordsColModel') }}</th>
+                <th class="py-2 pr-3 font-medium">{{ t('fingerprint.recordsColResult') }}</th>
+                <th class="py-2 pr-3 font-medium">{{ t('fingerprint.recordsColProbability') }}</th>
+                <th class="py-2 pr-3 font-medium">{{ t('fingerprint.recordsColSamples') }}</th>
+                <th class="py-2 pr-3 font-medium">{{ t('fingerprint.recordsColKey') }}</th>
+                <th class="py-2 font-medium"></th>
+              </tr>
+            </thead>
+            <tbody>
+              <template v-for="r in records" :key="r.id">
+                <tr class="border-b border-gray-100 dark:border-gray-800">
+                  <td class="whitespace-nowrap py-2 pr-3 tabular-nums text-gray-500 dark:text-gray-400">
+                    {{ formatRecordTime(r.created_at) }}
+                  </td>
+                  <td class="py-2 pr-3 text-gray-900 dark:text-gray-100">{{ r.model }}</td>
+                  <td class="py-2 pr-3">
+                    <span v-if="!r.prediction" class="text-gray-400">-</span>
+                    <span
+                      v-else
+                      :class="
+                        recordMatches(r)
+                          ? 'text-green-600 dark:text-green-400'
+                          : 'text-amber-600 dark:text-amber-400'
+                      "
+                    >
+                      {{ r.prediction_name || r.prediction }}
+                    </span>
+                  </td>
+                  <td class="py-2 pr-3 tabular-nums text-gray-700 dark:text-gray-300">
+                    {{ r.probability == null ? '-' : `${Math.round(r.probability * 100)}%` }}
+                  </td>
+                  <td class="py-2 pr-3 tabular-nums text-gray-500 dark:text-gray-400">
+                    {{ r.used_outputs }}/{{ r.total_outputs }}
+                  </td>
+                  <td class="py-2 pr-3 text-gray-500 dark:text-gray-400">{{ r.api_key_name || '-' }}</td>
+                  <td class="py-2">
+                    <button
+                      class="text-xs text-indigo-600 hover:underline dark:text-indigo-400"
+                      @click="toggleRecord(r.id)"
+                    >
+                      {{ expandedRecordId === r.id ? t('fingerprint.recordsCollapse') : t('fingerprint.recordsExpand') }}
+                    </button>
+                  </td>
+                </tr>
+                <tr v-if="expandedRecordId === r.id" class="border-b border-gray-100 dark:border-gray-800">
+                  <td colspan="7" class="py-3">
+                    <div v-if="r.result?.results?.length" class="overflow-x-auto">
+                      <table class="w-full text-xs">
+                        <thead>
+                          <tr class="text-left text-gray-400 dark:text-gray-500">
+                            <th class="py-1 pr-3 font-medium">#</th>
+                            <th class="py-1 pr-3 font-medium">{{ t('fingerprint.rankColModel') }}</th>
+                            <th class="py-1 pr-3 font-medium">{{ t('fingerprint.rankColFamily') }}</th>
+                            <th class="py-1 pr-3 font-medium">{{ t('fingerprint.rankColScore') }}</th>
+                            <th class="py-1 font-medium">{{ t('fingerprint.rankColProb') }}</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          <tr v-for="(row, i) in r.result.results.slice(0, 5)" :key="row.model">
+                            <td class="py-1 pr-3 text-gray-400">{{ i + 1 }}</td>
+                            <td class="py-1 pr-3 text-gray-700 dark:text-gray-300">
+                              {{ row.display_name || row.model }}
+                            </td>
+                            <td class="py-1 pr-3 text-gray-500 dark:text-gray-400">
+                              {{ row.family_name || row.family }}
+                            </td>
+                            <td class="py-1 pr-3 tabular-nums text-gray-700 dark:text-gray-300">
+                              {{ row.score.toFixed(4) }}
+                            </td>
+                            <td class="py-1 tabular-nums text-gray-700 dark:text-gray-300">
+                              {{ row.probability == null ? '-' : `${(row.probability * 100).toFixed(1)}%` }}
+                            </td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
+                    <p v-else class="text-xs text-gray-400">{{ t('fingerprint.recordsNoRanking') }}</p>
+                  </td>
+                </tr>
+              </template>
+            </tbody>
+          </table>
+        </div>
+      </div>
     </div>
   </AppLayout>
 </template>
@@ -364,7 +473,8 @@ import {
   fingerprintAPI,
   callChatCompletion,
   listGatewayModels,
-  type FingerprintAnalysis
+  type FingerprintAnalysis,
+  type FingerprintRecord
 } from '@/api/fingerprint'
 
 const { t } = useI18n()
@@ -401,6 +511,11 @@ const requestedModel = ref('')
 const fatalError = ref('')
 const keyLoadError = ref('')
 const dataBuiltAt = ref('')
+
+// 检测记录
+const records = ref<FingerprintRecord[]>([])
+const recordsLoading = ref(false)
+const expandedRecordId = ref<number | null>(null)
 
 let abortController: AbortController | null = null
 
@@ -513,6 +628,11 @@ onMounted(async () => {
     console.error('preload challenges failed', err)
   })
 
+  // 加载历史检测记录
+  loadRecords().catch((err) => {
+    console.error('load records failed', err)
+  })
+
   try {
     const page = await keysAPI.list(1, 100, { status: 'active' })
     keys.value = page.items || []
@@ -552,6 +672,31 @@ async function onKeyChange(keyId: number | string | boolean | null): Promise<voi
   } finally {
     modelsLoading.value = false
   }
+}
+
+// ---------- 检测记录 ----------
+async function loadRecords(): Promise<void> {
+  recordsLoading.value = true
+  try {
+    records.value = await fingerprintAPI.getRecords(20)
+  } finally {
+    recordsLoading.value = false
+  }
+}
+
+function toggleRecord(id: number): void {
+  expandedRecordId.value = expandedRecordId.value === id ? null : id
+}
+
+function formatRecordTime(iso: string): string {
+  if (!iso) return '-'
+  const d = new Date(iso)
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`
+}
+
+function recordMatches(r: FingerprintRecord): boolean {
+  return r.prediction === r.model
 }
 
 // ---------- 挑战准备 ----------
@@ -647,10 +792,12 @@ async function startDetection(): Promise<void> {
     }
 
     phase.value = 'analyzing'
-    const result = await fingerprintAPI.analyze(model, outputs)
+    const result = await fingerprintAPI.analyze(model, outputs, { id: key.id, name: key.name })
     if (!abortController) return // 检测中用户已停止，丢弃结果
     analysis.value = result
     phase.value = 'done'
+    // 记录已由后端保存，刷新列表
+    loadRecords().catch(() => {})
   } catch (err) {
     if (!abortController) return // 用户已主动停止
     const message = err instanceof Error ? err.message : String(err)

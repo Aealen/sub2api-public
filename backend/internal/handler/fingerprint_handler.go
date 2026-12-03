@@ -1,11 +1,14 @@
 package handler
 
 import (
+	"log/slog"
 	"strconv"
+	"time"
 
 	lmfpd "github.com/Ikaleio/lm-detector/sdk/go"
 
 	"github.com/Wei-Shaw/sub2api/internal/pkg/response"
+	"github.com/Wei-Shaw/sub2api/internal/server/middleware"
 	"github.com/Wei-Shaw/sub2api/internal/service"
 
 	"github.com/gin-gonic/gin"
@@ -65,10 +68,13 @@ type fingerprintAnalyzeOutput struct {
 	ExpectedCount int    `json:"expected_count"`
 }
 
-// fingerprintAnalyzeRequest 分析请求体。Model 仅用于前端展示对照，不参与指纹计算。
+// fingerprintAnalyzeRequest 分析请求体。Model 仅用于前端展示对照，不参与指纹计算；
+// APIKeyID/APIKeyName 为检测所用密钥的快照（可选，写入检测记录）。
 type fingerprintAnalyzeRequest struct {
-	Model   string                    `json:"model"`
-	Outputs []fingerprintAnalyzeOutput `json:"outputs"`
+	Model      string                     `json:"model"`
+	APIKeyID   int64                      `json:"api_key_id"`
+	APIKeyName string                     `json:"api_key_name"`
+	Outputs    []fingerprintAnalyzeOutput `json:"outputs"`
 }
 
 // fingerprintInfoDTO 参考数据版本信息。
@@ -88,6 +94,7 @@ func (h *FingerprintHandler) GetInfo(c *gin.Context) {
 }
 
 // Analyze 对模型回复做指纹排名，返回 lmfpd.Analysis（全字段 snake_case，直接透传）。
+// 分析成功后保存一条检测记录（best effort，不影响结果返回）。
 // POST /api/v1/fingerprint/analyze
 func (h *FingerprintHandler) Analyze(c *gin.Context) {
 	var req fingerprintAnalyzeRequest
@@ -115,5 +122,78 @@ func (h *FingerprintHandler) Analyze(c *gin.Context) {
 		response.ErrorFrom(c, err)
 		return
 	}
+
+	if subject, ok := middleware.GetAuthSubjectFromContext(c); ok && subject.UserID > 0 {
+		if saveErr := h.fingerprintService.SaveRecord(c.Request.Context(), service.FingerprintRecordInput{
+			UserID:       subject.UserID,
+			APIKeyID:     req.APIKeyID,
+			APIKeyName:   req.APIKeyName,
+			Model:        req.Model,
+			TotalOutputs: len(outputs),
+		}, analysis); saveErr != nil {
+			slog.Warn("fingerprint_save_record_failed", "error", saveErr, "user_id", subject.UserID)
+		}
+	}
+
 	response.Success(c, analysis)
+}
+
+// fingerprintRecordDTO 检测记录条目（列表展示用，result 为完整分析快照）。
+type fingerprintRecordDTO struct {
+	ID               int64          `json:"id"`
+	APIKeyName       string         `json:"api_key_name"`
+	Model            string         `json:"model"`
+	Prediction       string         `json:"prediction"`
+	PredictionName   string         `json:"prediction_name"`
+	FamilyPrediction string         `json:"family_prediction"`
+	Decision         string         `json:"decision"`
+	Probability      *float64       `json:"probability"`
+	UsedOutputs      int            `json:"used_outputs"`
+	TotalOutputs     int            `json:"total_outputs"`
+	CreatedAt        time.Time      `json:"created_at"`
+	Result           map[string]any `json:"result,omitempty"`
+}
+
+// ListRecords 返回当前用户最近的检测记录（新到旧，默认 20 条）。
+// GET /api/v1/fingerprint/records
+func (h *FingerprintHandler) ListRecords(c *gin.Context) {
+	subject, ok := middleware.GetAuthSubjectFromContext(c)
+	if !ok || subject.UserID <= 0 {
+		response.Unauthorized(c, "Authentication required")
+		return
+	}
+	limit := 20
+	if raw := c.Query("limit"); raw != "" {
+		if n, err := strconv.Atoi(raw); err == nil && n > 0 && n <= 100 {
+			limit = n
+		}
+	}
+	records, err := h.fingerprintService.ListRecords(c.Request.Context(), subject.UserID, limit)
+	if err != nil {
+		response.ErrorFrom(c, err)
+		return
+	}
+	out := make([]fingerprintRecordDTO, 0, len(records))
+	for _, r := range records {
+		dto := fingerprintRecordDTO{
+			ID:               r.ID,
+			APIKeyName:       r.APIKeyName,
+			Model:            r.Model,
+			Prediction:       r.Prediction,
+			PredictionName:   r.PredictionName,
+			FamilyPrediction: r.FamilyPrediction,
+			Decision:         r.Decision,
+			UsedOutputs:      r.UsedOutputs,
+			TotalOutputs:     r.TotalOutputs,
+			CreatedAt:        r.CreatedAt,
+		}
+		if r.Probability != nil {
+			dto.Probability = r.Probability
+		}
+		if r.Result != nil {
+			dto.Result = r.Result
+		}
+		out = append(out, dto)
+	}
+	response.Success(c, out)
 }

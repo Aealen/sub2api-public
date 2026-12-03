@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"path/filepath"
 	"sync"
@@ -9,6 +10,8 @@ import (
 
 	lmfpd "github.com/Ikaleio/lm-detector/sdk/go"
 
+	"github.com/Wei-Shaw/sub2api/ent"
+	"github.com/Wei-Shaw/sub2api/ent/fingerprintrecord"
 	"github.com/Wei-Shaw/sub2api/internal/config"
 )
 
@@ -20,9 +23,11 @@ import (
 // 下持久化，带 24h stale-while-revalidate 自动刷新。
 //
 // 模型调用不经过本服务——前端持用户自己的密钥直调网关（计费落用户密钥），
-// 这里只做纯计算：挑战生成与指纹分析。无状态、无存储、不触碰上游凭据。
+// 这里只做纯计算：挑战生成与指纹分析。分析成功的检测会保存一条记录
+// （摘要 + 完整分析快照），供用户回看；不保存模型回复原文与凭据。
 type FingerprintService struct {
 	dataDir string
+	client  *ent.Client
 
 	mu       sync.Mutex
 	detector *lmfpd.Detector
@@ -41,13 +46,13 @@ const FingerprintMaxChallenges = 9
 //
 // 数据目录沿用 pricing.data_dir（默认 ./data，生产容器解析到持久卷 /app/data）：
 // 检测数据缓存写入 <dataDir>/lmfpd/data.bin，容器重启不重拉。加载失败不固化——
-// 下次调用重新尝试。
-func NewFingerprintService(cfg *config.Config) *FingerprintService {
+// 下次调用重新尝试。client 用于保存/查询用户检测记录（可为 nil，此时跳过记录）。
+func NewFingerprintService(cfg *config.Config, client *ent.Client) *FingerprintService {
 	var dataDir string
 	if cfg != nil {
 		dataDir = cfg.Pricing.DataDir
 	}
-	return &FingerprintService{dataDir: dataDir}
+	return &FingerprintService{dataDir: dataDir, client: client}
 }
 
 // loadDetector 返回共享检测器实例（lmfpd.Detector 并发安全）。首次调用触发加载；
@@ -96,4 +101,73 @@ func (s *FingerprintService) BuiltAt(ctx context.Context) (string, error) {
 		return "", err
 	}
 	return d.BuiltAt(), nil
+}
+
+// FingerprintRecordInput 保存一次检测记录所需的上下文。
+type FingerprintRecordInput struct {
+	UserID       int64
+	APIKeyID     int64
+	APIKeyName   string
+	Model        string
+	TotalOutputs int
+}
+
+// SaveRecord 保存一次检测记录（摘要 + 完整分析快照）。
+//
+// 由 analyze 成功后调用；写库失败只影响记录本身，调用方应 best effort 处理，
+// 不得让记录失败影响检测结果返回。
+func (s *FingerprintService) SaveRecord(ctx context.Context, in FingerprintRecordInput, analysis *lmfpd.Analysis) error {
+	if s.client == nil || analysis == nil || in.UserID <= 0 {
+		return nil
+	}
+	create := s.client.FingerprintRecord.Create().
+		SetUserID(in.UserID).
+		SetModel(in.Model).
+		SetDecision(analysis.Decision).
+		SetPrediction(analysis.Prediction).
+		SetPredictionName(analysis.PredictionName).
+		SetFamilyPrediction(analysis.FamilyPrediction).
+		SetUsedOutputs(analysis.UsedOutputs).
+		SetTotalOutputs(in.TotalOutputs)
+	if in.APIKeyID > 0 {
+		create.SetAPIKeyID(in.APIKeyID)
+	}
+	if in.APIKeyName != "" {
+		create.SetAPIKeyName(in.APIKeyName)
+	}
+	if analysis.Probability != nil {
+		create.SetProbability(*analysis.Probability)
+	}
+	if result, err := analysisSnapshot(analysis); err == nil {
+		create.SetResult(result)
+	}
+	return create.Exec(ctx)
+}
+
+// ListRecords 返回用户最近的检测记录（新到旧）。
+func (s *FingerprintService) ListRecords(ctx context.Context, userID int64, limit int) ([]*ent.FingerprintRecord, error) {
+	if s.client == nil || userID <= 0 {
+		return nil, nil
+	}
+	if limit <= 0 || limit > 100 {
+		limit = 20
+	}
+	return s.client.FingerprintRecord.Query().
+		Where(fingerprintrecord.UserIDEQ(userID)).
+		Order(ent.Desc(fingerprintrecord.FieldCreatedAt)).
+		Limit(limit).
+		All(ctx)
+}
+
+// analysisSnapshot 把分析结果序列化为 JSON map（JSONB 列存快照）。
+func analysisSnapshot(analysis *lmfpd.Analysis) (map[string]any, error) {
+	raw, err := json.Marshal(analysis)
+	if err != nil {
+		return nil, err
+	}
+	var out map[string]any
+	if err := json.Unmarshal(raw, &out); err != nil {
+		return nil, err
+	}
+	return out, nil
 }

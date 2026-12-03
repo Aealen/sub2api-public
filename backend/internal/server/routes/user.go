@@ -155,6 +155,7 @@ func RegisterUserRoutes(
 		{
 			fingerprint.GET("/challenges", h.Fingerprint.GetChallenges)
 			fingerprint.GET("/info", h.Fingerprint.GetInfo)
+			fingerprint.GET("/records", h.Fingerprint.ListRecords)
 			fingerprint.POST("/analyze", panelRateLimiter.Heavy(), h.Fingerprint.Analyze)
 		}
 
