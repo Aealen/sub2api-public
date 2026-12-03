@@ -601,52 +601,59 @@
                 <span class="h-2 w-2 rounded-sm bg-emerald-500" />{{ t('fingerprint.legendGood') }}
               </span>
               <span class="inline-flex items-center gap-1">
-                <span class="h-2 w-2 rounded-sm bg-amber-400" />{{ t('fingerprint.legendWarn') }}
+                <span class="h-2 w-2 rounded-sm bg-sky-500" />{{ t('fingerprint.legendPartial') }}
               </span>
               <span class="inline-flex items-center gap-1">
                 <span class="h-2 w-2 rounded-sm bg-rose-500" />{{ t('fingerprint.legendBad') }}
               </span>
             </div>
           </div>
-          <div class="mt-3 space-y-2">
-            <!-- 指纹检测条带 -->
-            <div class="flex items-center gap-2">
+          <div class="mt-3 flex flex-col gap-2 lg:flex-row lg:items-center lg:gap-4">
+            <!-- 指纹检测条带（最近 20 次） -->
+            <div class="flex min-w-0 flex-1 items-center gap-2">
               <span class="w-9 flex-shrink-0 text-[11px] text-gray-400 dark:text-gray-500">
                 {{ t('fingerprint.recordsKindFingerprint') }}
               </span>
-              <div class="flex min-h-[20px] items-end gap-1 overflow-x-auto py-0.5" data-test="overview-bars-fingerprint">
+              <div
+                class="flex min-h-[18px] flex-1 items-end gap-1 overflow-x-auto py-0.5"
+                data-test="overview-bars-fingerprint"
+              >
                 <div
-                  v-for="r in overviewByKind(g.records, 'fingerprint')"
+                  v-for="r in overviewRecent(g.records, 'fingerprint')"
                   :key="r.id"
-                  class="h-8 w-2.5 flex-shrink-0 cursor-pointer rounded-sm transition-transform duration-150 ease-out hover:scale-y-110 hover:brightness-110"
+                  class="h-7 w-2.5 flex-shrink-0 cursor-pointer rounded-sm transition-transform duration-150 ease-out hover:scale-y-110 hover:brightness-110"
                   :class="barClass(r)"
                   @mouseenter="showOverviewTip($event, r)"
                   @mouseleave="hideOverviewTip"
                   @click="toggleOverviewPin($event, r)"
                 />
                 <span
-                  v-if="!overviewByKind(g.records, 'fingerprint').length"
+                  v-if="!overviewRecent(g.records, 'fingerprint').length"
                   class="text-[11px] text-gray-300 dark:text-gray-600"
                 >—</span>
               </div>
             </div>
-            <!-- 画图检测条带 -->
-            <div class="flex items-center gap-2">
+            <div class="hidden h-6 w-px flex-shrink-0 bg-gray-100 dark:bg-gray-700/60 lg:block" />
+            <!-- 画图检测条带（最近 20 次） -->
+            <div class="flex min-w-0 flex-1 items-center gap-2">
               <span class="w-9 flex-shrink-0 text-[11px] text-gray-400 dark:text-gray-500">
                 {{ t('fingerprint.recordsKindDrawing') }}
               </span>
-              <div class="flex min-h-[20px] items-end gap-1 overflow-x-auto py-0.5" data-test="overview-bars-drawing">
+              <div
+                class="flex min-h-[18px] flex-1 items-end gap-1 overflow-x-auto py-0.5"
+                data-test="overview-bars-drawing"
+              >
                 <div
-                  v-for="r in overviewByKind(g.records, 'drawing')"
+                  v-for="r in overviewRecent(g.records, 'drawing')"
                   :key="r.id"
-                  class="h-8 w-2.5 flex-shrink-0 cursor-pointer rounded-sm transition-transform duration-150 ease-out hover:scale-y-110 hover:brightness-110"
+                  class="h-7 w-2.5 flex-shrink-0 cursor-pointer rounded-sm transition-transform duration-150 ease-out hover:scale-y-110 hover:brightness-110"
                   :class="barClass(r)"
                   @mouseenter="showOverviewTip($event, r)"
                   @mouseleave="hideOverviewTip"
                   @click="toggleOverviewPin($event, r)"
                 />
                 <span
-                  v-if="!overviewByKind(g.records, 'drawing').length"
+                  v-if="!overviewRecent(g.records, 'drawing').length"
                   class="text-[11px] text-gray-300 dark:text-gray-600"
                 >—</span>
               </div>
@@ -686,6 +693,16 @@
               </span>
             </div>
             <p class="mt-1 text-gray-500 dark:text-gray-400">{{ overviewTip.record.model }}</p>
+            <p class="mt-0.5 text-gray-400 dark:text-gray-500">
+              {{ t('fingerprint.testerLabel') }}: {{ overviewTip.record.user_email_masked || '-' }}
+            </p>
+            <p
+              v-if="overviewPrompt(overviewTip.record)"
+              class="mt-1 line-clamp-2 text-[11px] leading-snug text-gray-400 dark:text-gray-500"
+              :title="overviewPrompt(overviewTip.record)"
+            >
+              {{ t('fingerprint.overviewInput') }}: {{ overviewPrompt(overviewTip.record).slice(0, 80) }}{{ overviewPrompt(overviewTip.record).length > 80 ? '…' : '' }}
+            </p>
             <template v-if="overviewTip.record.kind === 'drawing'">
               <iframe
                 v-if="overviewTip.record.result?.html"
@@ -701,20 +718,32 @@
             <template v-else>
               <p class="mt-1">
                 <span class="text-gray-400">→ </span>
-                <span
-                  :class="
-                    recordMatches(overviewTip.record)
-                      ? 'text-emerald-600 dark:text-emerald-400'
-                      : 'text-amber-600 dark:text-amber-400'
-                  "
-                >
+                <span :class="matchTextClass(matchState(overviewTip.record))">
                   {{ overviewTip.record.prediction_name || overviewTip.record.prediction || '-' }}
                 </span>
+                <span
+                  v-if="overviewTip.record.prediction"
+                  class="ml-1.5 inline-flex items-center rounded px-1 py-px text-[10px] font-medium"
+                  :class="matchBadgeClass(matchState(overviewTip.record))"
+                >{{ matchText(matchState(overviewTip.record)) }}</span>
               </p>
               <p class="mt-1 text-gray-500 dark:text-gray-400">
                 {{ t('fingerprint.probability') }} {{ overviewProbability(overviewTip.record) }} ·
                 {{ overviewTip.record.used_outputs }}/{{ overviewTip.record.total_outputs }}
               </p>
+              <div v-if="overviewTopResults(overviewTip.record).length" class="mt-2 space-y-0.5 border-t border-gray-100 pt-1.5 dark:border-gray-800">
+                <div
+                  v-for="(sr, si) in overviewTopResults(overviewTip.record)"
+                  :key="sr.model"
+                  class="flex items-center justify-between gap-2"
+                >
+                  <span class="truncate text-gray-600 dark:text-gray-300">{{ si + 1 }}. {{ sr.model }}</span>
+                  <span class="flex-shrink-0 tabular-nums text-gray-400 dark:text-gray-500">
+                    {{ sr.score.toFixed(2) }}
+                    <span v-if="sr.probability != null"> · {{ (sr.probability * 100).toFixed(0) }}%</span>
+                  </span>
+                </div>
+              </div>
             </template>
           </div>
         </div>
@@ -787,14 +816,7 @@
                     />
                     <template v-else>
                       <span v-if="!r.prediction" class="text-gray-400">-</span>
-                      <span
-                        v-else
-                        :class="
-                          recordMatches(r)
-                            ? 'text-green-600 dark:text-green-400'
-                            : 'text-amber-600 dark:text-amber-400'
-                        "
-                      >
+                      <span v-else :class="matchTextClass(matchState(r))">
                         {{ r.prediction_name || r.prediction }}
                       </span>
                     </template>
@@ -1218,11 +1240,16 @@ function barClass(r: FingerprintRecord): string {
   if (r.kind === 'drawing') {
     return r.decision === 'done' ? 'bg-emerald-500' : 'bg-rose-500'
   }
-  if (!r.prediction) return 'bg-gray-400 dark:bg-gray-600'
-  const p = r.probability ?? 0
-  if (p >= 0.98) return 'bg-emerald-500'
-  if (p >= 0.95) return 'bg-amber-400'
-  return 'bg-rose-500'
+  switch (matchState(r)) {
+    case 'exact':
+      return 'bg-emerald-500'
+    case 'partial':
+      return 'bg-sky-500'
+    case 'mismatch':
+      return 'bg-rose-500'
+    default:
+      return 'bg-gray-400 dark:bg-gray-600'
+  }
 }
 
 // overviewOrder 组内记录按时间正序展示（左旧右新，像贡献图）。
@@ -1230,10 +1257,24 @@ function overviewOrder(records: FingerprintRecord[]): FingerprintRecord[] {
   return [...records].reverse()
 }
 
-// overviewByKind 按类型拆条带（fingerprint / drawing 各一行）。
-function overviewByKind(records: FingerprintRecord[], kind: 'fingerprint' | 'drawing'): FingerprintRecord[] {
+// overviewRecent 按类型取最近 20 次（时间正序展示，左旧右新）。
+function overviewRecent(records: FingerprintRecord[], kind: 'fingerprint' | 'drawing'): FingerprintRecord[] {
   const filtered = records.filter((r) => (kind === 'drawing' ? r.kind === 'drawing' : r.kind !== 'drawing'))
-  return overviewOrder(filtered)
+  return overviewOrder(filtered).slice(-20)
+}
+
+// overviewPrompts 取记录的检测入参提示词（指纹存于 result.prompts，画图存于 result.prompt）。
+function overviewPrompt(r: FingerprintRecord): string {
+  if (r.kind === 'drawing') return r.result?.prompt || ''
+  const prompts = (r.result as { prompts?: string[] } | undefined)?.prompts
+  return Array.isArray(prompts) && prompts.length ? prompts[0] : ''
+}
+
+// overviewTopResults 取前 n 个候选相似度。
+function overviewTopResults(r: FingerprintRecord, n = 3): Array<{ model: string; score: number; probability: number | null }> {
+  const results = r.result?.results
+  if (!Array.isArray(results)) return []
+  return results.slice(0, n)
 }
 
 function showOverviewTip(event: MouseEvent, r: FingerprintRecord, pinned = false): void {
@@ -1279,8 +1320,57 @@ function formatRecordTime(iso: string): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`
 }
 
-function recordMatches(r: FingerprintRecord): boolean {
-  return r.prediction === r.model
+// matchState 判定请求模型与检测结果的三态关系：
+// exact（完全一致）/ partial（结果名包含请求模型，如合并候选 gpt-6-astra/6.1-sol）
+// / mismatch（不一致）/ none（无结果）。
+type MatchState = 'exact' | 'partial' | 'mismatch' | 'none'
+
+// stripModelPrefix 去掉常见厂商名前缀，便于比较合并候选名
+// （如 gpt-6-astra/6.1-sol 与 gpt-6.1-sol 前半段不同但共享 6.1-sol）。
+function stripModelPrefix(name: string): string {
+  return name.toLowerCase().replace(/^(gpt|claude|gemini|grok|deepseek|qwen|glm|kimi)-/, '')
+}
+
+function matchState(r: FingerprintRecord): MatchState {
+  if (!r.prediction) return 'none'
+  // 展示名（prediction_name）可能带合并候选后缀，如 gpt-6-astra/6.1-sol，
+  // 部分匹配判断优先用展示名；裸 id 用于精确匹配。
+  const predId = r.prediction.toLowerCase()
+  const predName = (r.prediction_name || r.prediction).toLowerCase()
+  const model = r.model.toLowerCase()
+  if (predId === model || predName === model) return 'exact'
+  const predBase = stripModelPrefix(predName)
+  const modelBase = stripModelPrefix(model)
+  if (predBase.includes(modelBase) || modelBase.includes(predBase)) return 'partial'
+  return 'mismatch'
+}
+
+function matchBadgeClass(state: MatchState): string {
+  switch (state) {
+    case 'exact':
+      return 'bg-emerald-100 text-emerald-600 dark:bg-emerald-900/40 dark:text-emerald-400'
+    case 'partial':
+      return 'bg-sky-100 text-sky-600 dark:bg-sky-900/40 dark:text-sky-400'
+    default:
+      return 'bg-rose-100 text-rose-600 dark:bg-rose-900/40 dark:text-rose-400'
+  }
+}
+
+function matchTextClass(state: MatchState): string {
+  switch (state) {
+    case 'exact':
+      return 'text-emerald-600 dark:text-emerald-400'
+    case 'partial':
+      return 'text-sky-600 dark:text-sky-400'
+    default:
+      return 'text-rose-500 dark:text-rose-400'
+  }
+}
+
+function matchText(state: MatchState): string {
+  if (state === 'exact') return t('fingerprint.matchYes')
+  if (state === 'partial') return t('fingerprint.matchPartial')
+  return t('fingerprint.matchNo')
 }
 
 // drawingPreviewHtml 取画图记录的 HTML 源码（用于详情大图渲染）
@@ -1415,7 +1505,7 @@ async function startDetection(): Promise<void> {
     }
 
     phase.value = 'analyzing'
-    const result = await fingerprintAPI.analyze(model, outputs, { id: key.id, name: key.name })
+    const result = await fingerprintAPI.analyze(model, outputs, { id: key.id, name: key.name }, challenges.map((c) => c.prompt))
     if (!abortController) return // 检测中用户已停止，丢弃结果
     analysis.value = result
     phase.value = 'done'

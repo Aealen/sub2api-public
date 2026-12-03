@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"path/filepath"
+	"strings"
 	"sync"
 	"time"
 
@@ -14,6 +15,7 @@ import (
 	"github.com/Wei-Shaw/sub2api/ent/apikey"
 	"github.com/Wei-Shaw/sub2api/ent/fingerprintrecord"
 	"github.com/Wei-Shaw/sub2api/ent/group"
+	"github.com/Wei-Shaw/sub2api/ent/user"
 	"github.com/Wei-Shaw/sub2api/internal/config"
 )
 
@@ -112,6 +114,8 @@ type FingerprintRecordInput struct {
 	APIKeyName   string
 	Model        string
 	TotalOutputs int
+	// Prompts 检测入参提示词（供全站概览气泡展示）。
+	Prompts []string
 }
 
 // SaveRecord 保存一次检测记录（摘要 + 完整分析快照）。
@@ -142,6 +146,9 @@ func (s *FingerprintService) SaveRecord(ctx context.Context, in FingerprintRecor
 		create.SetProbability(*analysis.Probability)
 	}
 	if result, err := analysisSnapshot(analysis); err == nil {
+		if len(in.Prompts) > 0 {
+			result["prompts"] = in.Prompts
+		}
 		create.SetResult(result)
 	}
 	return create.Exec(ctx)
@@ -234,7 +241,14 @@ type FingerprintOverviewGroup struct {
 	GroupID   int64
 	GroupName string
 	// Records 该分组最近的检测记录（新到旧）。
-	Records []*ent.FingerprintRecord
+	Records []FingerprintOverviewRecord
+}
+
+// FingerprintOverviewRecord 概览中的单条记录（附带检测人脱敏邮箱）。
+type FingerprintOverviewRecord struct {
+	Record *ent.FingerprintRecord
+	// UserEmailMasked 检测人邮箱（已脱敏，供 hover 气泡展示）。
+	UserEmailMasked string
 }
 
 // ListOverview 返回全站最近的检测记录，按密钥所属分组聚合（新到旧）。
@@ -298,6 +312,25 @@ func (s *FingerprintService) ListOverview(ctx context.Context, limit int) ([]Fin
 		}
 	}
 
+	// 记录 → 用户（脱敏邮箱，供概览悬停展示）
+	userIDSet := make(map[int64]struct{})
+	for _, r := range records {
+		userIDSet[r.UserID] = struct{}{}
+	}
+	userEmails := make(map[int64]string, len(userIDSet))
+	if len(userIDSet) > 0 {
+		ids := make([]int64, 0, len(userIDSet))
+		for id := range userIDSet {
+			ids = append(ids, id)
+		}
+		users, userErr := s.client.User.Query().Where(user.IDIn(ids...)).All(ctx)
+		if userErr == nil {
+			for _, u := range users {
+				userEmails[u.ID] = maskOverviewEmail(u.Email)
+			}
+		}
+	}
+
 	// 按分组聚合（保持记录的新到旧顺序，分组按首次出现排序）
 	out := make([]FingerprintOverviewGroup, 0, len(groupIDSet)+1)
 	index := make(map[int64]int, len(groupIDSet)+1)
@@ -318,7 +351,20 @@ func (s *FingerprintService) ListOverview(ctx context.Context, limit int) ([]Fin
 			idx = len(out) - 1
 			index[gid] = idx
 		}
-		out[idx].Records = append(out[idx].Records, r)
+		out[idx].Records = append(out[idx].Records, FingerprintOverviewRecord{
+			Record:          r,
+			UserEmailMasked: userEmails[r.UserID],
+		})
 	}
 	return out, nil
+}
+
+// maskOverviewEmail 概览展示用的完全脱敏邮箱：本地部分沿用 MaskEmail 规则，
+// 域名整体替换为 "***"，避免暴露企业内部域名。
+func maskOverviewEmail(email string) string {
+	masked := MaskEmail(email)
+	if idx := strings.LastIndex(masked, "@"); idx >= 0 {
+		return masked[:idx+1] + "***"
+	}
+	return "***"
 }

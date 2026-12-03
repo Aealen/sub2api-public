@@ -89,6 +89,8 @@ export interface FingerprintRecord {
   used_outputs: number
   total_outputs: number
   created_at: string
+  /** 检测人脱敏邮箱（仅全站概览返回） */
+  user_email_masked?: string
   /** 指纹检测为完整分析结果；画图检测为 { html, prompt } 快照 */
   result?: FingerprintAnalysis & { html?: string; prompt?: string; error?: string }
 }
@@ -96,12 +98,14 @@ export interface FingerprintRecord {
 export async function analyze(
   model: string,
   outputs: FingerprintOutput[],
-  apiKey?: { id: number; name: string }
+  apiKey?: { id: number; name: string },
+  prompts?: string[]
 ): Promise<FingerprintAnalysis> {
   const { data } = await apiClient.post<FingerprintAnalysis>('/fingerprint/analyze', {
     model,
     api_key_id: apiKey?.id ?? 0,
     api_key_name: apiKey?.name ?? '',
+    prompts: prompts ?? [],
     outputs
   })
   return data

@@ -69,12 +69,14 @@ type fingerprintAnalyzeOutput struct {
 }
 
 // fingerprintAnalyzeRequest 分析请求体。Model 仅用于前端展示对照，不参与指纹计算；
-// APIKeyID/APIKeyName 为检测所用密钥的快照（可选，写入检测记录）。
+// APIKeyID/APIKeyName 为检测所用密钥的快照（可选，写入检测记录）；
+// Prompts 为检测入参提示词（与 outputs 一一对应，供全站概览气泡展示）。
 type fingerprintAnalyzeRequest struct {
 	Model      string                     `json:"model"`
 	APIKeyID   int64                      `json:"api_key_id"`
 	APIKeyName string                     `json:"api_key_name"`
 	Outputs    []fingerprintAnalyzeOutput `json:"outputs"`
+	Prompts    []string                   `json:"prompts"`
 }
 
 // fingerprintInfoDTO 参考数据版本信息。
@@ -130,6 +132,7 @@ func (h *FingerprintHandler) Analyze(c *gin.Context) {
 			APIKeyName:   req.APIKeyName,
 			Model:        req.Model,
 			TotalOutputs: len(outputs),
+			Prompts:      req.Prompts,
 		}, analysis); saveErr != nil {
 			slog.Warn("fingerprint_save_record_failed", "error", saveErr, "user_id", subject.UserID)
 		}
@@ -153,6 +156,8 @@ type fingerprintRecordDTO struct {
 	TotalOutputs     int            `json:"total_outputs"`
 	CreatedAt        time.Time      `json:"created_at"`
 	Result           map[string]any `json:"result,omitempty"`
+	// UserEmailMasked 检测人脱敏邮箱（仅全站概览返回）。
+	UserEmailMasked string `json:"user_email_masked,omitempty"`
 }
 
 // fingerprintDrawingRecordRequest 画图检测记录提交体（前端生成成功/失败后调用）。
@@ -231,7 +236,8 @@ func (h *FingerprintHandler) ListOverview(c *gin.Context) {
 	out := make([]fingerprintOverviewGroupDTO, 0, len(groups))
 	for _, g := range groups {
 		records := make([]fingerprintRecordDTO, 0, len(g.Records))
-		for _, r := range g.Records {
+		for _, item := range g.Records {
+			r := item.Record
 			dto := fingerprintRecordDTO{
 				ID:               r.ID,
 				Kind:             r.Kind,
@@ -243,6 +249,7 @@ func (h *FingerprintHandler) ListOverview(c *gin.Context) {
 				UsedOutputs:      r.UsedOutputs,
 				TotalOutputs:     r.TotalOutputs,
 				CreatedAt:        r.CreatedAt,
+				UserEmailMasked:  item.UserEmailMasked,
 			}
 			if r.Probability != nil {
 				dto.Probability = r.Probability
