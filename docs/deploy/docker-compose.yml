@@ -1,0 +1,118 @@
+services:
+  caddy:
+    image: caddy:2-alpine
+    container_name: aowu-caddy
+    restart: unless-stopped
+    ports:
+      - '80:80'
+      - '443:443'
+      - '443:443/udp'
+    volumes:
+      - ./caddy:/etc/caddy:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - sub2api
+
+  postgres:
+    image: postgres:18-alpine
+    container_name: aowu-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+      TZ: Asia/Shanghai
+    command:
+      - postgres
+      - -c
+      - shared_buffers=32MB
+      - -c
+      - max_connections=50
+      - -c
+      - effective_cache_size=128MB
+    volumes:
+      - pg_data:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  redis:
+    image: redis:8-alpine
+    container_name: aowu-redis
+    restart: unless-stopped
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+    command:
+      - redis-server
+      - --requirepass
+      - ${REDIS_PASSWORD}
+      - --maxmemory
+      - 64mb
+      - --maxmemory-policy
+      - allkeys-lru
+      - --save
+      - '60'
+      - '1'
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ['CMD-SHELL', 'redis-cli -a "$${REDIS_PASSWORD}" ping | grep -q PONG']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  sub2api: &sub2api_base
+    image: ghcr.io/aealen/sub2api:${SUB2API_TAG}
+    container_name: aowu-sub2api
+    restart: unless-stopped
+    environment:
+      - AUTO_SETUP=true
+      - SERVER_HOST=0.0.0.0
+      - SERVER_PORT=8080
+      - SERVER_MODE=release
+      - DATABASE_HOST=postgres
+      - DATABASE_PORT=5432
+      - DATABASE_USER=${POSTGRES_USER}
+      - DATABASE_PASSWORD=${POSTGRES_PASSWORD}
+      - DATABASE_DBNAME=${POSTGRES_DB}
+      - DATABASE_SSLMODE=disable
+      - DATABASE_MAX_OPEN_CONNS=10
+      - DATABASE_MAX_IDLE_CONNS=5
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - REDIS_PASSWORD=${REDIS_PASSWORD}
+      - REDIS_DB=0
+      - ADMIN_EMAIL=${ADMIN_EMAIL}
+      - ADMIN_PASSWORD=${ADMIN_PASSWORD}
+      - JWT_SECRET=${JWT_SECRET}
+      - TOTP_ENCRYPTION_KEY=${TOTP_ENCRYPTION_KEY}
+      - TZ=Asia/Shanghai
+      - PRICING_OVERRIDE_FILE=/app/pricing-override.json
+    volumes:
+      - sub2api_data:/app/data
+      - ./pricing-override.json:/app/pricing-override.json:rw
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  # 蓝绿备实例（green）：平时不创建（profile 隔离），仅 deploy.sh 发版时拉起新版本；
+  # 切流成功后成为 active（restart 继承 unless-stopped，宿主重启自启）
+  sub2api-next:
+    <<: *sub2api_base
+    image: ghcr.io/aealen/sub2api:${SUB2API_TAG_NEXT}
+    container_name: aowu-sub2api-next
+    profiles: ['next']
+
+volumes:
+  caddy_data:
+  caddy_config:
+  pg_data:
+  redis_data:
+  sub2api_data:
+
