@@ -671,14 +671,17 @@
           @mouseleave="overviewTip && !overviewTip.pinned && (overviewTip = null)"
         >
           <div
-            class="w-64 rounded-lg border border-gray-200 bg-white p-3 text-xs shadow-xl dark:border-gray-700 dark:bg-gray-900"
+            class="w-80 overflow-hidden rounded-xl border border-gray-200 bg-white text-xs shadow-xl dark:border-gray-700 dark:bg-gray-900"
           >
-            <div class="flex items-center justify-between gap-2">
+            <!-- 头部：时间 + 类型 -->
+            <div
+              class="flex items-center justify-between gap-2 border-b border-gray-100 bg-gray-50/70 px-3 py-2 dark:border-gray-800 dark:bg-gray-800/40"
+            >
               <span class="font-medium text-gray-900 dark:text-white">
                 {{ formatRecordTime(overviewTip.record.created_at) }}
               </span>
               <span
-                class="rounded-full px-1.5 py-0.5 text-[10px]"
+                class="rounded-full px-1.5 py-0.5 text-[10px] font-medium"
                 :class="
                   overviewTip.record.kind === 'drawing'
                     ? 'bg-indigo-50 text-indigo-500 dark:bg-indigo-900/40 dark:text-indigo-300'
@@ -692,56 +695,104 @@
                 }}
               </span>
             </div>
-            <p class="mt-1 text-gray-500 dark:text-gray-400">{{ overviewTip.record.model }}</p>
-            <p class="mt-0.5 text-gray-400 dark:text-gray-500">
-              {{ t('fingerprint.testerLabel') }}: {{ overviewTip.record.user_email_masked || '-' }}
-            </p>
-            <p
-              v-if="overviewPrompt(overviewTip.record)"
-              class="mt-1 line-clamp-2 text-[11px] leading-snug text-gray-400 dark:text-gray-500"
-              :title="overviewPrompt(overviewTip.record)"
+
+            <!-- 检测信息 -->
+            <div class="space-y-1 px-3 py-2">
+              <div class="flex items-start gap-2">
+                <span class="w-14 flex-shrink-0 text-gray-400 dark:text-gray-500">{{ t('fingerprint.overviewModelLabel') }}</span>
+                <span class="break-all font-mono text-gray-700 dark:text-gray-200">{{ overviewTip.record.model }}</span>
+              </div>
+              <div class="flex items-start gap-2">
+                <span class="w-14 flex-shrink-0 text-gray-400 dark:text-gray-500">{{ t('fingerprint.testerLabel') }}</span>
+                <span class="break-all text-gray-600 dark:text-gray-300">{{ overviewTip.record.user_email_masked || '-' }}</span>
+              </div>
+              <div v-if="overviewPrompt(overviewTip.record)" class="flex items-start gap-2">
+                <span class="w-14 flex-shrink-0 text-gray-400 dark:text-gray-500">{{ t('fingerprint.overviewInput') }}</span>
+                <span
+                  class="line-clamp-2 text-[11px] leading-snug text-gray-500 dark:text-gray-400"
+                  :title="overviewPrompt(overviewTip.record)"
+                >{{ overviewPrompt(overviewTip.record).slice(0, 90) }}{{ overviewPrompt(overviewTip.record).length > 90 ? '…' : '' }}</span>
+              </div>
+            </div>
+
+            <!-- 画图：绘制结果 -->
+            <div
+              v-if="overviewTip.record.kind === 'drawing'"
+              class="border-t border-gray-100 px-3 py-2 dark:border-gray-800"
             >
-              {{ t('fingerprint.overviewInput') }}: {{ overviewPrompt(overviewTip.record).slice(0, 80) }}{{ overviewPrompt(overviewTip.record).length > 80 ? '…' : '' }}
-            </p>
-            <template v-if="overviewTip.record.kind === 'drawing'">
+              <p class="mb-1.5 text-[10px] font-medium uppercase tracking-wide text-gray-400 dark:text-gray-500">
+                {{ t('fingerprint.overviewDrawingLabel') }}
+              </p>
               <iframe
                 v-if="overviewTip.record.result?.html"
-                class="mt-2 h-32 w-full rounded border border-gray-200 bg-white dark:border-gray-700"
+                class="h-36 w-full rounded border border-gray-200 bg-white dark:border-gray-700"
                 :srcdoc="drawingThumbHtml(overviewTip.record)"
                 sandbox="allow-scripts"
                 title="overview-drawing"
               />
-              <p v-else class="mt-2 text-rose-500 dark:text-rose-400">
+              <p v-else class="text-rose-500 dark:text-rose-400">
                 {{ overviewTip.record.result?.error || t('fingerprint.sampleFailed') }}
               </p>
-            </template>
+            </div>
+
+            <!-- 指纹：检测结果 -->
             <template v-else>
-              <p class="mt-1">
-                <span class="text-gray-400">→ </span>
-                <span :class="matchTextClass(matchState(overviewTip.record))">
-                  {{ overviewTip.record.prediction_name || overviewTip.record.prediction || '-' }}
-                </span>
-                <span
-                  v-if="overviewTip.record.prediction"
-                  class="ml-1.5 inline-flex items-center rounded px-1 py-px text-[10px] font-medium"
-                  :class="matchBadgeClass(matchState(overviewTip.record))"
-                >{{ matchText(matchState(overviewTip.record)) }}</span>
-              </p>
-              <p class="mt-1 text-gray-500 dark:text-gray-400">
-                {{ t('fingerprint.probability') }} {{ overviewProbability(overviewTip.record) }} ·
-                {{ overviewTip.record.used_outputs }}/{{ overviewTip.record.total_outputs }}
-              </p>
-              <div v-if="overviewTopResults(overviewTip.record).length" class="mt-2 space-y-0.5 border-t border-gray-100 pt-1.5 dark:border-gray-800">
-                <div
-                  v-for="(sr, si) in overviewTopResults(overviewTip.record)"
-                  :key="sr.model"
-                  class="flex items-center justify-between gap-2"
-                >
-                  <span class="truncate text-gray-600 dark:text-gray-300">{{ si + 1 }}. {{ sr.model }}</span>
-                  <span class="flex-shrink-0 tabular-nums text-gray-400 dark:text-gray-500">
-                    {{ sr.score.toFixed(2) }}
-                    <span v-if="sr.probability != null"> · {{ (sr.probability * 100).toFixed(0) }}%</span>
+              <div class="border-t border-gray-100 px-3 py-2 dark:border-gray-800">
+                <p class="mb-1.5 text-[10px] font-medium uppercase tracking-wide text-gray-400 dark:text-gray-500">
+                  {{ t('fingerprint.overviewResultLabel') }}
+                </p>
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="break-all font-mono text-[13px] font-semibold" :class="matchTextClass(matchState(overviewTip.record))">
+                    {{ overviewTip.record.prediction_name || overviewTip.record.prediction || '-' }}
                   </span>
+                  <span
+                    v-if="overviewTip.record.prediction"
+                    class="inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-medium"
+                    :class="matchBadgeClass(matchState(overviewTip.record))"
+                  >{{ matchText(matchState(overviewTip.record)) }}</span>
+                </div>
+                <div class="mt-1.5 flex gap-4 text-[11px] text-gray-500 dark:text-gray-400">
+                  <span>
+                    {{ t('fingerprint.probability') }}
+                    <b class="text-gray-700 dark:text-gray-200">{{ overviewProbability(overviewTip.record) }}</b>
+                  </span>
+                  <span>
+                    {{ t('fingerprint.overviewSamplesLabel') }}
+                    <b class="text-gray-700 dark:text-gray-200">{{ overviewTip.record.used_outputs }}/{{ overviewTip.record.total_outputs }}</b>
+                  </span>
+                </div>
+              </div>
+
+              <!-- 指纹：候选相似度（条形对比） -->
+              <div
+                v-if="overviewTopResults(overviewTip.record).length"
+                class="border-t border-gray-100 px-3 py-2 dark:border-gray-800"
+              >
+                <p class="mb-1.5 text-[10px] font-medium uppercase tracking-wide text-gray-400 dark:text-gray-500">
+                  {{ t('fingerprint.overviewRankingLabel') }}
+                </p>
+                <div class="space-y-1.5">
+                  <div v-for="(sr, si) in overviewTopResults(overviewTip.record)" :key="sr.model">
+                    <div class="flex items-center justify-between gap-2 text-[11px]">
+                      <span class="flex min-w-0 items-center gap-1.5">
+                        <span
+                          class="flex h-4 w-4 flex-shrink-0 items-center justify-center rounded-full bg-gray-100 text-[9px] text-gray-500 dark:bg-gray-800 dark:text-gray-400"
+                        >{{ si + 1 }}</span>
+                        <span class="truncate text-gray-600 dark:text-gray-300">{{ sr.model }}</span>
+                      </span>
+                      <span class="flex-shrink-0 tabular-nums text-gray-400 dark:text-gray-500">
+                        {{ sr.score.toFixed(2) }}
+                        <span v-if="sr.probability != null"> · {{ (sr.probability * 100).toFixed(0) }}%</span>
+                      </span>
+                    </div>
+                    <div class="mt-0.5 h-1 overflow-hidden rounded bg-gray-100 dark:bg-gray-800">
+                      <div
+                        class="h-full rounded transition-all"
+                        :class="si === 0 ? 'bg-emerald-500' : 'bg-gray-400 dark:bg-gray-500'"
+                        :style="{ width: scoreBarWidth(sr.score, overviewTopResults(overviewTip.record)) }"
+                      />
+                    </div>
+                  </div>
                 </div>
               </div>
             </template>
@@ -1275,6 +1326,13 @@ function overviewTopResults(r: FingerprintRecord, n = 3): Array<{ model: string;
   const results = r.result?.results
   if (!Array.isArray(results)) return []
   return results.slice(0, n)
+}
+
+// scoreBarWidth 候选相似度条宽度（相对最高分百分比，最小 4% 保可见）。
+function scoreBarWidth(score: number, list: Array<{ score: number }>): string {
+  const max = Math.max(...list.map((x) => x.score), 0.0001)
+  const pct = Math.max(4, Math.round((score / max) * 100))
+  return pct + '%'
 }
 
 function showOverviewTip(event: MouseEvent, r: FingerprintRecord, pinned = false): void {
