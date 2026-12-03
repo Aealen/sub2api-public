@@ -85,36 +85,92 @@
         </div>
       </div>
 
-      <!-- 样本进度 -->
-      <div v-if="samples.length" class="grid gap-3 sm:grid-cols-3">
+      <!-- 样本卡（提示词 + 回复，样式对齐 lm.ikale.io） -->
+      <div v-if="samples.length" class="grid gap-4 lg:grid-cols-3">
         <div
           v-for="(sample, i) in samples"
           :key="i"
-          class="card flex flex-col gap-1.5 p-4"
+          class="card flex flex-col overflow-hidden"
           :data-test="`fingerprint-sample-${i}`"
         >
-          <div class="flex items-center justify-between">
-            <span class="text-sm font-medium text-gray-700 dark:text-gray-300">
+          <!-- 头部 -->
+          <div class="flex items-center justify-between border-b border-gray-100 px-4 py-3 dark:border-gray-800">
+            <span class="text-sm font-semibold text-gray-900 dark:text-gray-100">
               {{ t('fingerprint.sample') }} {{ i + 1 }}
             </span>
-            <span
-              class="rounded px-1.5 py-0.5 text-xs"
-              :class="sampleStateClass(sample.state)"
-            >
-              {{ sampleStateText(sample.state, sample.charCount) }}
+            <span class="rounded-full px-2 py-0.5 text-xs" :class="sampleStateClass(sample.state)">
+              {{ sampleStateText(sample.state) }}
             </span>
           </div>
-          <div class="h-1.5 overflow-hidden rounded bg-gray-100 dark:bg-gray-800">
-            <div
-              v-if="sample.state === 'running'"
-              class="h-full w-1/3 animate-pulse rounded bg-indigo-500"
-            />
-            <div v-else-if="sample.state === 'done'" class="h-full w-full rounded bg-green-500" />
-            <div v-else-if="sample.state === 'failed'" class="h-full w-full rounded bg-red-500" />
+
+          <!-- 提示词 -->
+          <div class="border-b border-gray-100 px-4 py-3 dark:border-gray-800">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-medium text-gray-500 dark:text-gray-400">
+                {{ t('fingerprint.promptLabel') }}
+              </span>
+              <button
+                v-if="sample.prompt"
+                class="flex items-center gap-1 text-xs text-indigo-600 hover:underline dark:text-indigo-400"
+                :data-test="`fingerprint-copy-${i}`"
+                @click="copyPrompt(i, sample.prompt)"
+              >
+                {{ copiedIndex === i ? t('fingerprint.copied') : t('fingerprint.copy') }}
+              </button>
+            </div>
+            <p
+              class="mt-2 whitespace-pre-wrap break-words text-sm leading-relaxed text-gray-700 dark:text-gray-300"
+              :class="!sample.expanded && 'line-clamp-4'"
+            >
+              {{ sample.prompt || '…' }}
+            </p>
+            <button
+              v-if="sample.prompt"
+              class="mt-1 text-xs text-gray-400 hover:text-gray-600 dark:text-gray-500 dark:hover:text-gray-300"
+              @click="sample.expanded = !sample.expanded"
+            >
+              {{ sample.expanded ? t('fingerprint.collapse') : t('fingerprint.expand') }}
+            </button>
+            <p class="mt-2 text-xs text-gray-400 dark:text-gray-500">
+              {{ t('fingerprint.promptLanguageNote') }}
+            </p>
           </div>
-          <p v-if="sample.error" class="truncate text-xs text-red-600 dark:text-red-400" :title="sample.error">
-            {{ sample.error }}
-          </p>
+
+          <!-- 回复 -->
+          <div class="flex flex-1 flex-col px-4 py-3">
+            <span class="text-xs font-medium text-gray-500 dark:text-gray-400">
+              {{ t('fingerprint.replyLabel') }}
+            </span>
+            <div
+              class="bg-checker mt-2 min-h-44 flex-1 rounded-md border border-gray-100 p-2 dark:border-gray-800"
+            >
+              <div
+                v-if="sample.state === 'waiting'"
+                class="flex h-full min-h-40 items-center justify-center text-sm text-gray-400 dark:text-gray-500"
+              >
+                {{ t('fingerprint.waitingSample') }}
+              </div>
+              <div
+                v-else-if="sample.state === 'running'"
+                class="flex h-full min-h-40 items-center justify-center text-sm text-gray-400 dark:text-gray-500"
+              >
+                {{ t('fingerprint.sampleRunning') }}
+              </div>
+              <pre
+                v-else-if="sample.text"
+                class="h-full max-h-72 overflow-auto whitespace-pre-wrap break-words font-mono text-xs leading-relaxed text-gray-700 dark:text-gray-300"
+              >{{ sample.text }}</pre>
+              <div
+                v-else
+                class="flex h-full min-h-40 items-center justify-center px-2 text-center text-xs text-red-500 dark:text-red-400"
+              >
+                {{ sample.error || t('fingerprint.sampleFailed') }}
+              </div>
+            </div>
+            <p class="mt-2 text-xs text-gray-400 dark:text-gray-500">
+              {{ t('fingerprint.numberCount', { count: countNumbers(sample.text) }) }}
+            </p>
+          </div>
         </div>
       </div>
 
@@ -280,8 +336,10 @@ type Phase = 'idle' | 'running' | 'analyzing' | 'done'
 
 interface SampleState {
   state: 'waiting' | 'running' | 'done' | 'failed'
-  charCount: number
+  prompt: string
+  text: string
   error?: string
+  expanded: boolean
 }
 
 const keys = ref<ApiKey[]>([])
@@ -352,16 +410,45 @@ function sampleStateClass(state: SampleState['state']): string {
   }
 }
 
-function sampleStateText(state: SampleState['state'], charCount: number): string {
+function sampleStateText(state: SampleState['state']): string {
   switch (state) {
     case 'running':
       return t('fingerprint.sampleRunning')
     case 'done':
-      return t('fingerprint.sampleChars', { count: charCount })
+      return t('fingerprint.sampleDone')
     case 'failed':
       return t('fingerprint.sampleFailed')
     default:
       return t('fingerprint.sampleWaiting')
+  }
+}
+
+// countNumbers 统计回复中落在 1~355 的整数个数（展示口径，最终判定以后端为准）。
+function countNumbers(text: string): number {
+  if (!text) return 0
+  const matches = text.match(/\d+/g) || []
+  let count = 0
+  for (const m of matches) {
+    const v = parseInt(m, 10)
+    if (v >= 1 && v <= 355) count++
+  }
+  return count
+}
+
+// ---------- 提示词复制 ----------
+const copiedIndex = ref<number | null>(null)
+let copyTimer: ReturnType<typeof setTimeout> | null = null
+
+async function copyPrompt(index: number, prompt: string): Promise<void> {
+  try {
+    await navigator.clipboard.writeText(prompt)
+    copiedIndex.value = index
+    if (copyTimer) clearTimeout(copyTimer)
+    copyTimer = setTimeout(() => {
+      copiedIndex.value = null
+    }, 1500)
+  } catch {
+    // 剪贴板不可用（非安全上下文等）时静默忽略
   }
 }
 
@@ -423,25 +510,31 @@ async function startDetection(): Promise<void> {
   reset()
   requestedModel.value = model
   phase.value = 'running'
-  samples.value = Array.from({ length: 3 }, () => ({ state: 'running' as const, charCount: 0 }))
+  samples.value = Array.from({ length: 3 }, () => ({ state: 'waiting' as const, prompt: '', text: '', expanded: false }))
   abortController = new AbortController()
 
   try {
     const challenges = await fingerprintAPI.getChallenges()
     if (phase.value !== 'running') return
 
+    // 挑战到位后填充提示词（每道独立随机语言模板）
+    challenges.forEach((challenge, i) => {
+      if (samples.value[i]) samples.value[i].prompt = challenge.prompt
+    })
+
     // 3 条挑战并行直调网关（用户密钥计费）
     const replies = await Promise.allSettled(
-      challenges.map((challenge, i) =>
-        callChatCompletion(key.key, model, challenge.prompt, abortController?.signal).then((text) => {
-          samples.value[i] = { state: 'done', charCount: text.length }
+      challenges.map((challenge, i) => {
+        samples.value[i].state = 'running'
+        return callChatCompletion(key.key, model, challenge.prompt, abortController?.signal).then((text) => {
+          samples.value[i] = { ...samples.value[i], state: 'done', text }
           return { text, expected_count: challenge.expected_count }
         }).catch((err: unknown) => {
           const message = err instanceof Error ? err.message : String(err)
-          samples.value[i] = { state: 'failed', charCount: 0, error: message }
+          samples.value[i] = { ...samples.value[i], state: 'failed', error: message }
           throw err
         })
-      )
+      })
     )
 
     if (phase.value !== 'running') return
@@ -488,3 +581,26 @@ function reset(): void {
   fatalError.value = ''
 }
 </script>
+
+<style scoped>
+/* 回复区的方格纹理底（对齐 lm.ikale.io 的占位观感） */
+.bg-checker {
+  background-image:
+    linear-gradient(
+      45deg,
+      rgba(148, 163, 184, 0.12) 25%,
+      transparent 25%,
+      transparent 75%,
+      rgba(148, 163, 184, 0.12) 75%
+    ),
+    linear-gradient(
+      45deg,
+      rgba(148, 163, 184, 0.12) 25%,
+      transparent 25%,
+      transparent 75%,
+      rgba(148, 163, 184, 0.12) 75%
+    );
+  background-size: 8px 8px;
+  background-position: 0 0, 4px 4px;
+}
+</style>
