@@ -1124,7 +1124,10 @@ const hasRanking = computed(
   () => !!analysis.value && (analysis.value.decision === 'scored' || analysis.value.decision === 'partial') && analysis.value.results.length > 0
 )
 const predictionMatches = computed(
-  () => !!analysis.value && !!requestedModel.value && analysis.value.prediction === requestedModel.value
+  () =>
+    !!analysis.value &&
+    !!requestedModel.value &&
+    normalizeModelId(analysis.value.prediction) === normalizeModelId(requestedModel.value)
 )
 const topResults = computed(() => analysis.value?.results.slice(0, 10) ?? [])
 const decisionTitle = computed(() => {
@@ -1191,6 +1194,23 @@ function countNumbers(text: string): number {
     if (v >= 1 && v <= 355) count++
   }
   return count
+}
+
+// truncateToCount 截取到第 count 个有效数字为止，丢弃其后内容。
+// 部分模型会陷入重复循环、持续输出远超要求的数字（实测要求 331 个却输出
+// 3000+），超额部分既污染指纹分布又白白消耗额度，因此达标即截断。
+function truncateToCount(text: string, count: number): string {
+  if (!text || count <= 0) return text
+  const re = /\d+/g
+  let m: RegExpExecArray | null
+  let seen = 0
+  while ((m = re.exec(text)) !== null) {
+    const v = parseInt(m[0], 10)
+    if (v < 1 || v > 355) continue
+    seen++
+    if (seen >= count) return text.slice(0, m.index + m[0].length)
+  }
+  return text
 }
 
 // ---------- 提示词复制 ----------
@@ -1416,8 +1436,9 @@ function overviewTopResults(r: FingerprintRecord, n = 3): Array<{ model: string;
 
 // overviewStats 按类型统计成功率：指纹按模型匹配（一致/部分匹配）计成功，
 // 画图按生成成功（decision=done）计成功。
+// 统计范围与条带一致（最近 20 次），避免出现 21/21 这类超出展示条数的计数。
 function overviewStats(records: FingerprintRecord[], kind: 'fingerprint' | 'drawing'): { ok: number; total: number } {
-  const list = records.filter((r) => (kind === 'drawing' ? r.kind === 'drawing' : r.kind !== 'drawing'))
+  const list = overviewRecent(records, kind)
   const ok = list.filter((r) => {
     if (kind === 'drawing') return r.decision === 'done'
     const st = matchState(r)
@@ -1481,6 +1502,13 @@ function formatRecordTime(iso: string): string {
 // / mismatch（不一致）/ none（无结果）。
 type MatchState = 'exact' | 'partial' | 'mismatch' | 'none'
 
+// normalizeModelId 模型名归一化：小写并统一版本分隔符（. 与 - 等价）。
+// claude-haiku-5.5 与 claude-haiku-5-5 是同一模型的两种命名写法，
+// 参考库与各厂商命名习惯不同，比较前先归一化避免误判不一致。
+function normalizeModelId(name: string): string {
+  return name.toLowerCase().replace(/\./g, '-')
+}
+
 // stripModelPrefix 去掉常见厂商名前缀，便于比较合并候选名
 // （如 gpt-6-astra/6.1-sol 与 gpt-6.1-sol 前半段不同但共享 6.1-sol）。
 function stripModelPrefix(name: string): string {
@@ -1491,9 +1519,10 @@ function matchState(r: FingerprintRecord): MatchState {
   if (!r.prediction) return 'none'
   // 展示名（prediction_name）可能带合并候选后缀，如 gpt-6-astra/6.1-sol，
   // 部分匹配判断优先用展示名；裸 id 用于精确匹配。
-  const predId = r.prediction.toLowerCase()
-  const predName = (r.prediction_name || r.prediction).toLowerCase()
-  const model = r.model.toLowerCase()
+  // 精确与部分匹配均在归一化后进行（统一版本分隔符）。
+  const predId = normalizeModelId(r.prediction)
+  const predName = normalizeModelId(r.prediction_name || r.prediction)
+  const model = normalizeModelId(r.model)
   if (predId === model || predName === model) return 'exact'
   const predBase = stripModelPrefix(predName)
   const modelBase = stripModelPrefix(model)
@@ -1650,38 +1679,64 @@ async function startDetection(): Promise<void> {
 
   try {
     // 3 条挑战并行直调网关（用户密钥计费）
+    // 每条独立 AbortController：达到要求数字个数后单独截断，不影响其它样本；
+    // 主 abortController 中止（用户点停止）时级联取消全部。
+    const mainSignal = abortController.signal
     const replies = await Promise.allSettled(
       challenges.map((challenge, i) => {
         samples.value[i].state = 'running'
         const startedAt = performance.now()
-        return callChatCompletionStream(
-          key.key,
-          model,
-          challenge.prompt,
-          abortController?.signal,
-          32000,
-          (partial) => {
-            // 流式进度：实时展示已接收的数字；首个 chunk 记录首字时间
-            const ttft = samples.value[i].ttftMs ?? performance.now() - startedAt
-            samples.value[i] = { ...samples.value[i], state: 'running', text: partial, ttftMs: ttft }
-          }
-        ).then((result) => {
-          // 输出速度按字符数估算 token（数字序列约 2.5 字符/token），排除首字等待
-          const generatedMs = result.latencyMs - (result.ttftMs ?? 0)
-          const estTokens = Math.round(result.text.length / 2.5)
+        const ctrl = new AbortController()
+        const onMainAbort = () => ctrl.abort()
+        mainSignal.addEventListener('abort', onMainAbort)
+        // latest 保存最后一次流式文本：主动截断时 abort 会让 fetch 抛错，
+        // 需要用它作为最终文本
+        let latest = ''
+        let truncated = false
+        // finalize 统一收尾：主动截断时按 expected_count 裁剪多余数字
+        const finalize = (text: string) => {
+          const out = truncated ? truncateToCount(text, challenge.expected_count) : text
+          const elapsed = performance.now() - startedAt
+          const generatedMs = elapsed - (samples.value[i].ttftMs ?? 0)
+          const estTokens = Math.round(out.length / 2.5)
           const tokPerSec = generatedMs > 200 && estTokens > 0 ? estTokens / (generatedMs / 1000) : null
           samples.value[i] = {
             ...samples.value[i],
             state: 'done',
-            text: result.text,
-            ttftMs: result.ttftMs,
+            text: out,
             tokPerSec
           }
-          return { text: result.text, expected_count: challenge.expected_count }
+          return { text: out, expected_count: challenge.expected_count }
+        }
+        return callChatCompletionStream(
+          key.key,
+          model,
+          challenge.prompt,
+          ctrl.signal,
+          32000,
+          (partial) => {
+            latest = partial
+            // 流式进度：实时展示已接收的数字；首个 chunk 记录首字时间
+            const ttft = samples.value[i].ttftMs ?? performance.now() - startedAt
+            samples.value[i] = { ...samples.value[i], state: 'running', text: partial, ttftMs: ttft }
+            // 达到要求的数字个数即主动截断，避免模型复读时持续输出烧额度
+            if (!truncated && countNumbers(partial) >= challenge.expected_count) {
+              truncated = true
+              ctrl.abort()
+            }
+          }
+        ).then((result) => {
+          return finalize(result.text)
         }).catch((err: unknown) => {
+          // 主动截断导致的 abort 视为成功完成（主流程未中止时）
+          if (truncated && !mainSignal.aborted) {
+            return finalize(latest)
+          }
           const message = err instanceof Error ? err.message : String(err)
           samples.value[i] = { ...samples.value[i], state: 'failed', error: message }
           throw err
+        }).finally(() => {
+          mainSignal.removeEventListener('abort', onMainAbort)
         })
       })
     )
